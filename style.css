@@ -632,3 +632,65 @@ footer{ border-top: 1px solid var(--line); padding: 24px 0; color: var(--muted);
 .modal-piano-title{ font-family:var(--f-serif); font-size:1.05rem; margin-bottom:10px }
 .modal-piano-shell{ min-width:640px }
 .modal-piano-hint{ margin-top:8px; font-size:.8rem; color:var(--muted) }
+/* ===== Подсветка клавиш при нажатии ===== */
+.hk-w.hit, .pk-w.hit {
+  background: linear-gradient(180deg, #f5d76e 0%, #c8930a 100%);
+  transform: translateY(2px);
+  transition: background .04s, transform .04s;
+}
+.hk-b.hit, .pk-b.hit {
+  background: linear-gradient(180deg, #c8930a 0%, #7a560a 100%);
+  transform: translateX(-11px) translateY(2px);
+  transition: background .04s, transform .04s;
+}
+
+/* Ctrl-режим: клавиша "выбрана" — жёлтая */
+.hk-w.ctrl-sel, .pk-w.ctrl-sel {
+  background: linear-gradient(180deg, #ffe066 0%, #f0b800 100%);
+  box-shadow: 0 0 0 2px #f0b800, 0 4px 12px #f0b80055;
+  transform: translateY(1px);
+  transition: background .08s;
+}
+.hk-b.ctrl-sel, .pk-b.ctrl-sel {
+  background: linear-gradient(180deg, #e6c200 0%, #9a7c00 100%);
+  box-shadow: 0 0 0 2px #f0b800;
+  transform: translateX(-11px) translateY(1px);
+  transition: background .08s;
+}
+
+/* Аккорд сыгран — зелёная вспышка */
+.hk-w.ok, .pk-w.ok {
+  background: linear-gradient(180deg, #c9e8a0 0%, #6aaa2a 100%);
+  transform: translateY(1px);
+  transition: background .08s;
+}
+.hk-b.ok, .pk-b.ok {
+  background: linear-gradient(180deg, #7ab830 0%, #3d7010 100%);
+  transform: translateX(-11px) translateY(1px);
+  transition: background .08s;
+}
+
+/* ===== Подпись под пианино на главной — маленькая и красивая ===== */
+.hero-piano-hint {
+  margin-top: 10px;
+  font-size: .75rem;
+  color: var(--muted);
+  letter-spacing: .02em;
+  text-align: center;
+  opacity: .82;
+}
+.hero-piano-hint b {
+  color: var(--amber, #c07a1a);
+  font-weight: 600;
+}
+
+/* ===== Подпись в практике ===== */
+#practice .hero-piano-hint,
+.practice-hint {
+  font-size: .72rem;
+  color: var(--muted);
+  opacity: .75;
+  text-align: center;
+  margin: 6px 0 0;
+  letter-spacing: .01em;
+}
