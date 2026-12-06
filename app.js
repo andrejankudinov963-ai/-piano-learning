@@ -279,46 +279,90 @@ function renderPiano(box,a,b,hero=false,live=true){
   });
   labels(box);
 }
-function bindKey(k, m) {
-  k.addEventListener('pointerdown', e => {
-    e.preventDefault();
+function bindKey(key, midi) {
+  ensureCtrlChordHandlers();
 
-    if (e.ctrlKey || e.metaKey) {
+  key.addEventListener('pointerdown', event => {
+    event.preventDefault();
+
+    if (event.ctrlKey || event.metaKey) {
       ctx();
       ctrl.held = true;
-      ctrlAdd(m);
+      ctrlAdd(midi);
       return;
     }
 
-    played(m, 'screen');
+    played(midi, 'screen');
   });
 
-  k.addEventListener('contextmenu', e => {
-    if (ctrl.held || e.ctrlKey || e.metaKey) {
-      e.preventDefault();
+  key.addEventListener('contextmenu', event => {
+    if (ctrl.held || event.ctrlKey || event.metaKey) {
+      event.preventDefault();
     }
   });
 }
 
-function ctrlAdd(m) {
-  if (ctrl.notes.has(m)) {
-    ctrl.notes.delete(m);
+function ensureCtrlChordHandlers() {
+  if (window.__pianoCtrlHandlersInstalled) return;
+  window.__pianoCtrlHandlersInstalled = true;
 
-    boxes().forEach(box => {
-      box.querySelector(`[data-midi="${m}"]`)?.classList.remove('ctrl-sel');
-    });
+  const releaseChord = event => {
+    if (
+      event.key === 'Control' ||
+      event.key === 'Meta' ||
+      event.code === 'ControlLeft' ||
+      event.code === 'ControlRight' ||
+      event.code === 'MetaLeft' ||
+      event.code === 'MetaRight'
+    ) {
+      finishCtrlChord();
+    }
+  };
 
-    return;
-  }
+  document.addEventListener('keyup', releaseChord, true);
+  window.addEventListener('keyup', releaseChord, true);
 
-  ctrl.notes.add(m);
+  window.addEventListener('blur', cancelCtrlChord);
 
-  boxes().forEach(box => {
-    box.querySelector(`[data-midi="${m}"]`)?.classList.add('ctrl-sel');
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelCtrlChord();
   });
 }
 
+function ctrlAdd(midi) {
+  if (ctrl.notes.has(midi)) {
+    ctrl.notes.delete(midi);
+
+    boxes().forEach(box => {
+      box
+        .querySelector(`[data-midi="${midi}"]`)
+        ?.classList.remove('ctrl-sel');
+    });
+  } else {
+    ctrl.notes.add(midi);
+
+    boxes().forEach(box => {
+      box
+        .querySelector(`[data-midi="${midi}"]`)
+        ?.classList.add('ctrl-sel');
+    });
+  }
+
+  /*
+   * Резервный запуск.
+   * Если браузер не передал отпускание Ctrl, аккорд прозвучит
+   * через 1,4 секунды после последнего выбранного звука.
+   */
+  clearTimeout(ctrl.timer);
+
+  ctrl.timer = setTimeout(() => {
+    if (ctrl.notes.size) finishCtrlChord();
+  }, 1400);
+}
+
 function finishCtrlChord() {
+  clearTimeout(ctrl.timer);
+  ctrl.timer = null;
   ctrl.held = false;
 
   if (!ctrl.notes.size) return;
@@ -332,6 +376,8 @@ function finishCtrlChord() {
     });
   });
 
+  ctx();
+
   if (notes.length === 1) {
     played(notes[0], 'screen');
     return;
@@ -340,12 +386,12 @@ function finishCtrlChord() {
   playChord(notes, 1.25);
 
   notes.forEach(note => {
-    flashAll(note, 'ok', 750);
+    flashAll(note, 'ok', 800);
     route(note, 'screen');
   });
 
-  S.ctrlChords += 1;
-  S.totalKeys += notes.length;
+  S.ctrlChords = (S.ctrlChords || 0) + 1;
+  S.totalKeys = (S.totalKeys || 0) + notes.length;
 
   task(0, false);
   save();
@@ -356,6 +402,19 @@ function finishCtrlChord() {
     'ok',
     1800
   );
+}
+
+function cancelCtrlChord() {
+  clearTimeout(ctrl.timer);
+  ctrl.timer = null;
+  ctrl.held = false;
+  ctrl.notes.clear();
+
+  boxes().forEach(box => {
+    box.querySelectorAll('.ctrl-sel').forEach(key => {
+      key.classList.remove('ctrl-sel');
+    });
+  });
 }
 function played(m,src='screen'){
   playNote(m); flashAll(m,'hit');
