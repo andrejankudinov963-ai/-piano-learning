@@ -613,3 +613,22 @@ footer{ border-top: 1px solid var(--line); padding: 24px 0; color: var(--muted);
   .hero-metrics b{ font-size: 1.3rem }
   .prac-toolbar{ flex-direction: column; align-items:stretch }
 }
+/* ===== Дополнения для нового app.js ===== */
+.hero-visual{ display:flex; flex-direction:column; align-items:center }
+.hero-piano-hint{ margin-top:14px; color:var(--muted); font-size:.82rem; text-align:center }
+.hero-piano-hint b{ color:var(--ink) }
+.hk-w,.hk-b{ cursor:pointer }
+.hk-w.hit{ background:linear-gradient(180deg,#f3d692,#c58e2a); transform:translateY(3px) }
+.hk-b.hit{ background:linear-gradient(180deg,#b47c20,#6b4a10); transform:translateX(-11px) translateY(3px) }
+.hk-w.ok{ background:linear-gradient(180deg,#c9dfb4,#7aa15e) }
+.hk-b.ok{ background:linear-gradient(180deg,#7aa15e,#4e7a4a) }
+
+.seg-b.locked{ opacity:.5; cursor:not-allowed }
+.seg-b.locked:hover{ color:var(--muted); background:transparent }
+.chip-xp,.chip-lvl{ cursor:pointer }
+
+.modal-piano-wrap{ margin:16px 0 18px; padding:14px; background:#f7edd8;
+  border:1px solid var(--line); border-radius:16px; overflow-x:auto }
+.modal-piano-title{ font-family:var(--f-serif); font-size:1.05rem; margin-bottom:10px }
+.modal-piano-shell{ min-width:640px }
+.modal-piano-hint{ margin-top:8px; font-size:.8rem; color:var(--muted) }
