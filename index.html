@@ -1,44 +1,977 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0d0d14">
-  <meta name="description" content="Piano Learning — интерактивный курс игры на пианино с микрофоном, нотным станом и пошаговой практикой.">
-  <title>Piano Learning</title>
-  <link rel="stylesheet" href="style.css?v=v11-fixed2">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Piano Learning — курс игры на синтезаторе и фортепиано</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0a1a; --bg2:#13102a; --panel:#181333; --panel2:#201a42;
+  --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+  --txt:#eceaf7; --mut:#a49fc4; --dim:#7d78a3;
+  --neon:#9d6bff; --neon2:#6ad0ff; --mint:#5ee7c2; --pink:#ff7bd0; --gold:#ffcf5a;
+  --grad:linear-gradient(120deg,#9d6bff,#6ad0ff);
+  --grad2:linear-gradient(120deg,#5ee7c2,#6ad0ff);
+  --r:18px; --sh:0 18px 50px -18px rgba(90,40,180,.55);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Manrope',system-ui,sans-serif;background:var(--bg);color:var(--txt);
+  min-height:100vh;overflow-x:hidden;line-height:1.5;
+  background-image:
+    radial-gradient(900px 500px at 12% -5%,rgba(157,107,255,.20),transparent 60%),
+    radial-gradient(800px 500px at 100% 0%,rgba(106,208,255,.14),transparent 55%),
+    radial-gradient(700px 600px at 80% 100%,rgba(94,231,194,.10),transparent 60%);
+}
+h1,h2,h3,.brand,.stat-n{font-family:'Space Grotesk',sans-serif}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.gt{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ---------- HEADER ---------- */
+header{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);
+  background:rgba(12,10,26,.72);border-bottom:1px solid var(--line)}
+.hbar{display:flex;align-items:center;gap:16px;height:66px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--grad);display:grid;place-items:center;
+  box-shadow:0 8px 20px -6px var(--neon);animation:float 4s ease-in-out infinite}
+.logo svg{width:20px;height:20px}
+@keyframes float{50%{transform:translateY(-4px)}}
+nav{display:flex;gap:4px;margin-left:10px}
+.nav-b{padding:9px 15px;border-radius:12px;color:var(--mut);font-weight:600;font-size:.94rem;
+  cursor:pointer;border:1px solid transparent;transition:.2s;display:flex;gap:7px;align-items:center}
+.nav-b:hover{color:var(--txt);background:var(--panel)}
+.nav-b.on{color:#fff;background:var(--panel2);border-color:var(--line2)}
+.hstats{margin-left:auto;display:flex;gap:9px;align-items:center}
+.chip{display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;
+  background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:.86rem}
+.chip.fire{color:var(--gold)} .chip.xp{color:var(--mint)}
+.chip .em{font-size:1rem}
+.burger{display:none;margin-left:auto;background:var(--panel);border:1px solid var(--line);
+  width:42px;height:42px;border-radius:12px;color:#fff;cursor:pointer}
+
+/* level bar */
+.lvwrap{height:4px;background:rgba(255,255,255,.07)}
+.lvbar{height:100%;width:0;background:var(--grad);transition:width .6s ease}
+
+/* ---------- VIEWS ---------- */
+main{padding:34px 0 90px;min-height:70vh}
+.view{display:none;animation:fade .4s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.vhead{margin-bottom:22px}
+.vhead h2{font-size:1.9rem;letter-spacing:-.02em}
+.vhead p{color:var(--mut);margin-top:6px;max-width:680px}
+.eyebrow{display:inline-block;font-size:.76rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--neon2);margin-bottom:8px}
+
+/* ---------- HERO ---------- */
+.hero{position:relative;border-radius:26px;overflow:hidden;border:1px solid var(--line2);
+  background:linear-gradient(135deg,var(--panel2),var(--panel));padding:40px;box-shadow:var(--sh)}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center}
+.hero h1{font-size:2.5rem;line-height:1.08;letter-spacing:-.03em}
+.hero p{color:var(--mut);margin:16px 0 22px;font-size:1.05rem;max-width:460px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.btn{border:0;cursor:pointer;font-weight:700;font-family:inherit;font-size:.96rem;
+  padding:13px 22px;border-radius:14px;transition:.2s;display:inline-flex;gap:8px;align-items:center}
+.btn.p{background:var(--grad);color:#15102e;box-shadow:0 12px 28px -10px var(--neon)}
+.btn.p:hover{transform:translateY(-3px);box-shadow:0 18px 34px -10px var(--neon)}
+.btn.g{background:var(--panel);color:var(--txt);border:1px solid var(--line2)}
+.btn.g:hover{background:var(--panel2);transform:translateY(-3px)}
+.hero-stats{display:flex;gap:26px;margin-top:26px}
+.hero-stats .n{font-size:1.5rem;font-weight:700;font-family:'Space Grotesk'}
+.hero-stats .l{color:var(--dim);font-size:.82rem}
+
+/* ---------- 3D PIANO (hero visual) ---------- */
+.piano3d{perspective:1100px;display:grid;place-items:center}
+.piano-body{transform:rotateX(52deg) rotateZ(-2deg);transform-style:preserve-3d;
+  width:300px;position:relative;animation:spin 14s ease-in-out infinite}
+@keyframes spin{0%,100%{transform:rotateX(52deg) rotateZ(-3deg)}50%{transform:rotateX(48deg) rotateZ(3deg)}}
+.keys{display:flex;position:relative;filter:drop-shadow(0 30px 30px rgba(90,40,180,.5))}
+.wk{width:30px;height:120px;background:linear-gradient(#fff,#d7d3ea);border:1px solid #b5b0cf;
+  border-radius:0 0 5px 5px;position:relative;transition:.1s}
+.wk.play{background:linear-gradient(#cdb6ff,#9d6bff);transform:translateY(3px)}
+.bk{position:absolute;top:0;width:18px;height:74px;background:linear-gradient(#2a2440,#0d0a1c);
+  border-radius:0 0 4px 4px;z-index:3;transform:translateX(-9px) translateZ(10px)}
+.bk.play{background:linear-gradient(#6ad0ff,#2f7fd0)}
+.lid{height:22px;background:linear-gradient(#241d47,#15102e);border:1px solid var(--line2);
+  border-radius:8px 8px 0 0;margin-bottom:-1px;transform:translateZ(14px);
+  display:flex;align-items:center;justify-content:center;color:var(--neon2);font-size:.7rem;letter-spacing:.3em}
+.hero-play{margin-top:20px;text-align:center}
+
+/* ---------- CARDS / GRID ---------- */
+.grid{display:grid;gap:16px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;
+  transition:.25s;position:relative;overflow:hidden}
+.card:hover{transform:translateY(-5px);border-color:var(--line2);box-shadow:var(--sh)}
+.card .ic{width:42px;height:42px;border-radius:12px;background:var(--panel2);display:grid;place-items:center;
+  margin-bottom:12px;font-size:1.3rem;border:1px solid var(--line2)}
+.card h3{font-size:1.05rem;margin-bottom:6px}
+.card p{color:var(--mut);font-size:.9rem}
+
+/* module / lesson */
+.module{background:var(--panel);border:1px solid var(--line);border-radius:20px;margin-bottom:16px;overflow:hidden}
+.mod-head{display:flex;align-items:center;gap:14px;padding:18px 20px;cursor:pointer;transition:.2s}
+.mod-head:hover{background:var(--panel2)}
+.mod-ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:1.3rem;flex:0 0 auto;
+  background:var(--grad);color:#15102e;font-weight:800}
+.mod-meta{flex:1;min-width:0}
+.mod-meta h3{font-size:1.1rem}
+.mod-meta .sub{color:var(--dim);font-size:.84rem;margin-top:3px}
+.mod-prog{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.ring{--p:0;width:42px;height:42px;border-radius:50%;
+  background:conic-gradient(var(--mint) calc(var(--p)*1%),rgba(255,255,255,.08) 0);
+  display:grid;place-items:center;font-size:.72rem;font-weight:700}
+.ring span{width:32px;height:32px;border-radius:50%;background:var(--panel);display:grid;place-items:center}
+.chev{color:var(--dim);transition:.3s}
+.module.open .chev{transform:rotate(180deg)}
+.lessons{max-height:0;overflow:hidden;transition:max-height .45s ease}
+.module.open .lessons{max-height:4000px}
+.lesson{display:flex;align-items:center;gap:13px;padding:13px 20px 13px 24px;border-top:1px solid var(--line);
+  cursor:pointer;transition:.18s}
+.lesson:hover{background:var(--panel2)}
+.lesson .ln{width:28px;height:28px;border-radius:9px;background:var(--panel2);border:1px solid var(--line2);
+  display:grid;place-items:center;font-size:.8rem;font-weight:700;flex:0 0 auto;color:var(--mut)}
+.lesson.done .ln{background:var(--grad2);color:#10231f;border:0}
+.lesson.lock{opacity:.45;cursor:not-allowed}
+.lesson .lt{flex:1;min-width:0}
+.lesson .lt b{font-weight:600;font-size:.95rem;display:block}
+.lesson .lt small{color:var(--dim);font-size:.78rem}
+.tag{font-size:.68rem;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--panel2);
+  border:1px solid var(--line2);color:var(--mut);white-space:nowrap}
+.tag.goal{color:var(--neon2)} .tag.new{color:var(--gold)}
+
+/* ---------- SONGS ---------- */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.fbtn{padding:8px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);
+  color:var(--mut);font-weight:600;font-size:.86rem;cursor:pointer;transition:.2s}
+.fbtn:hover{color:#fff;border-color:var(--line2)}
+.fbtn.on{background:var(--grad);color:#15102e;border:0}
+.search{flex:1;min-width:160px;max-width:260px;margin-left:auto;background:var(--panel);
+  border:1px solid var(--line);border-radius:999px;padding:9px 16px;color:#fff;font-family:inherit;font-size:.88rem}
+.search:focus{outline:0;border-color:var(--neon)}
+.song{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;cursor:pointer;
+  transition:.25s;display:flex;flex-direction:column;gap:10px}
+.song:hover{transform:translateY(-4px);border-color:var(--neon);box-shadow:var(--sh)}
+.song .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.song .cover{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:1.4rem;flex:0 0 auto}
+.song h3{font-size:1rem;line-height:1.2}
+.song .artist{color:var(--dim);font-size:.82rem}
+.diff{font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:999px}
+.d1{background:rgba(94,231,194,.15);color:var(--mint)}
+.d2{background:rgba(106,208,255,.15);color:var(--neon2)}
+.d3{background:rgba(255,207,90,.15);color:var(--gold)}
+.d4{background:rgba(255,123,208,.15);color:var(--pink)}
+.d5{background:rgba(255,99,99,.16);color:#ff7a7a}
+.song .meta{display:flex;gap:10px;align-items:center;color:var(--dim);font-size:.78rem;margin-top:auto}
+.sv-badge{font-size:.66rem;font-weight:800;color:#8ef0b0;background:rgba(94,231,160,.12);
+  border:1px solid rgba(94,231,160,.3);padding:2px 7px;border-radius:6px}
+
+/* ---------- PRACTICE ---------- */
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px}
+.keyboard{display:flex;position:relative;justify-content:center;margin:16px 0 8px;
+  padding:14px;background:var(--bg2);border-radius:16px;border:1px solid var(--line);overflow-x:auto}
+.kbd-inner{display:flex;position:relative}
+.key{width:40px;height:150px;background:linear-gradient(#fff,#e4e0f2);border:1px solid #bbb6d6;
+  border-radius:0 0 7px 7px;cursor:pointer;position:relative;transition:.07s;user-select:none;
+  display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;color:#8a85ab;font-size:.72rem;font-weight:700}
+.key:active,.key.hit{background:linear-gradient(#cdb6ff,#9d6bff);color:#fff;transform:translateY(3px)}
+.key.black{width:26px;height:95px;background:linear-gradient(#2a2440,#0b0818);color:#8f8ab0;
+  position:absolute;z-index:3;border-radius:0 0 5px 5px;top:14px}
+.key.black:active,.key.black.hit{background:linear-gradient(#6ad0ff,#2f7fd0);color:#fff}
+.prompt-note{text-align:center;font-size:1.3rem;font-weight:700;margin:4px 0}
+.ptabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.score{display:flex;gap:18px;justify-content:center;margin-top:10px;color:var(--mut);font-size:.9rem}
+.score b{color:var(--mint)}
+
+/* ---------- ACHIEVEMENTS ---------- */
+.ach{display:flex;gap:13px;align-items:center;background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;padding:16px;transition:.2s}
+.ach.lock{opacity:.5;filter:grayscale(.6)}
+.ach.unl{border-color:rgba(255,207,90,.4);box-shadow:0 0 0 1px rgba(255,207,90,.1)}
+.ach .badge{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:1.5rem;flex:0 0 auto;
+  background:var(--panel2);border:1px solid var(--line2)}
+.ach.unl .badge{background:linear-gradient(135deg,#ffcf5a,#ff9f45);border:0}
+.ach h4{font-size:.98rem} .ach p{color:var(--dim);font-size:.82rem}
+
+/* ---------- MODAL ---------- */
+.modal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:18px;
+  background:rgba(6,4,16,.75);backdrop-filter:blur(6px)}
+.modal.on{display:flex;animation:fade .25s}
+.sheet{background:var(--bg2);border:1px solid var(--line2);border-radius:22px;max-width:760px;width:100%;
+  max-height:90vh;overflow-y:auto;box-shadow:0 40px 90px -20px #000;animation:pop .3s}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.sheet-head{position:sticky;top:0;background:var(--bg2);padding:22px 24px 14px;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:flex-start;gap:14px;z-index:2}
+.sheet-head h2{font-size:1.4rem;line-height:1.2}
+.sheet-head .artist{color:var(--dim);font-size:.9rem;margin-top:3px}
+.x{background:var(--panel);border:1px solid var(--line2);width:38px;height:38px;border-radius:12px;
+  color:#fff;font-size:1.1rem;cursor:pointer;flex:0 0 auto}
+.x:hover{background:var(--panel2)}
+.sheet-body{padding:20px 24px 26px}
+.vframe{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;
+  background:#000;border:1px solid var(--line2);margin-bottom:18px}
+.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.steps{counter-reset:s}
+.step{display:flex;gap:13px;padding:12px 0;border-bottom:1px solid var(--line)}
+.step::before{counter-increment:s;content:counter(s);width:28px;height:28px;flex:0 0 auto;border-radius:9px;
+  background:var(--grad);color:#15102e;font-weight:800;display:grid;place-items:center;font-size:.82rem}
+.step b{display:block;margin-bottom:2px}
+.step p{color:var(--mut);font-size:.9rem}
+.badge-row{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 18px}
+
+/* toast */
+.toast-wrap{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:120;display:flex;
+  flex-direction:column;gap:10px;align-items:center;pointer-events:none}
+.toast{background:var(--panel2);border:1px solid var(--line2);border-radius:14px;padding:12px 20px;
+  box-shadow:var(--sh);font-weight:700;display:flex;gap:10px;align-items:center;animation:tin .4s}
+@keyframes tin{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
+
+footer{border-top:1px solid var(--line);padding:26px 0;color:var(--dim);font-size:.85rem;text-align:center}
+
+@media(max-width:860px){
+  nav{display:none;position:absolute;top:66px;left:0;right:0;flex-direction:column;padding:14px 20px;
+    background:rgba(12,10,26,.97);border-bottom:1px solid var(--line);margin:0}
+  nav.open{display:flex}
+  .burger{display:block}
+  .hstats{margin-left:0}
+  .hero-grid{grid-template-columns:1fr}
+  .piano3d{order:-1}
+  .hero h1{font-size:2rem}.hero{padding:26px}
+  .g3,.g4{grid-template-columns:repeat(2,1fr)}
+  .g2{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+  .g3,.g4{grid-template-columns:1fr}
+  .chip.lvl{display:none}
+  .hero-stats{flex-wrap:wrap;gap:16px}
+}
+</style>
 </head>
 <body>
-  <div class="ambient ambient-a"></div>
-  <div class="ambient ambient-b"></div>
-  <header class="topbar">
-    <button id="brand" class="brand" aria-label="На главную"><span class="brand-icon">✦</span><span>Piano Learning</span></button>
-    <div class="topStats">
-      <button id="streak" class="stat statButton" type="button">🔥 0 дней</button>
-      <span id="xpTop" class="stat">0 XP</span>
+
+<header>
+  <div class="wrap hbar">
+    <div class="brand">
+      <span class="logo"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" fill="#15102e"/><rect x="5" y="6" width="2" height="9" fill="#fff"/><rect x="8" y="6" width="2" height="9" fill="#6ad0ff"/><rect x="11" y="6" width="2" height="9" fill="#fff"/><rect x="14" y="6" width="2" height="9" fill="#5ee7c2"/><rect x="17" y="6" width="2" height="9" fill="#fff"/></svg></span>
+      Piano<span class="gt">Learning</span>
     </div>
-  </header>
+    <nav id="nav">
+      <div class="nav-b on" data-view="home">⌂ Главная</div>
+      <div class="nav-b" data-view="course">▦ Курс</div>
+      <div class="nav-b" data-view="practice">◎ Практика</div>
+      <div class="nav-b" data-view="songs">♪ Песни</div>
+      <div class="nav-b" data-view="achievements">★ Достижения</div>
+    </nav>
+    <div class="hstats">
+      <div class="chip fire"><span class="em">🔥</span><span id="streak">0</span></div>
+      <div class="chip xp"><span class="em">✦</span><span id="xp">0</span> XP</div>
+      <div class="chip lvl"><span class="em">◆</span>Ур.<span id="lvl">1</span></div>
+      <button class="burger" id="burger">☰</button>
+    </div>
+  </div>
+  <div class="lvwrap"><div class="lvbar" id="lvbar"></div></div>
+</header>
 
-  <main id="app" class="appShell">
-    <section id="home" class="screen active"></section>
-    <section id="course" class="screen"></section>
-    <section id="practice" class="screen"></section>
-    <section id="songs" class="screen"></section>
-    <section id="lesson" class="screen"></section>
-    <section id="song" class="screen"></section>
-  </main>
+<main class="wrap">
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <div id="calendarOverlay" class="calendarOverlay" aria-hidden="true"></div>
+<!-- ================= HOME ================= -->
+<section class="view on" id="home">
+  <div class="hero">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow">Курс · Практика · 50+ песен</span>
+        <h1>Научись играть на <span class="gt">синтезаторе</span> с нуля до уверенной игры</h1>
+        <p>100 уроков по логичной программе, живая клавиатура со звуком, разбор песен по видео и нотам — включая 10 композиций из Stardew Valley.</p>
+        <div class="cta">
+          <button class="btn p" data-go="course">▶ Начать курс</button>
+          <button class="btn g" data-go="songs">♪ Открыть библиотеку</button>
+        </div>
+        <div class="hero-stats">
+          <div><div class="n gt">100</div><div class="l">уроков</div></div>
+          <div><div class="n gt">50+</div><div class="l">песен</div></div>
+          <div><div class="n gt">6</div><div class="l">уровней курса</div></div>
+        </div>
+      </div>
+      <div class="piano3d">
+        <div class="piano-body">
+          <div class="lid">PIANO LEARNING</div>
+          <div class="keys" id="heroKeys"></div>
+        </div>
+        <div class="hero-play"><button class="btn g" id="heroPlay">🎵 Сыграть мелодию</button></div>
+      </div>
+    </div>
+  </div>
 
-  <nav class="bottomNav" aria-label="Навигация">
-    <button data-nav="home" class="active"><span>⌂</span><small>Главная</small></button>
-    <button data-nav="course"><span>▦</span><small>Курс</small></button>
-    <button data-nav="practice"><span>◎</span><small>Практика</small></button>
-    <button data-nav="songs"><span>♪</span><small>Песни</small></button>
-  </nav>
+  <div class="vhead" style="margin-top:38px"><h2>Как устроено обучение</h2></div>
+  <div class="grid g3">
+    <div class="card"><div class="ic">▦</div><h3>Структурный курс</h3><p>6 уровней от посадки рук до чтения нот с листа. Каждый урок открывает следующий — пропустить фундамент нельзя.</p></div>
+    <div class="card"><div class="ic">◎</div><h3>Живая практика</h3><p>Виртуальная клавиатура со звуком. Тренажёры нот, аккордов, интервалов и ритма с подсчётом точности.</p></div>
+    <div class="card"><div class="ic">♪</div><h3>Разбор песен</h3><p>Видео прямо на странице + пошаговый разбор. Проходишь урок песни — и можешь сыграть её сам.</p></div>
+    <div class="card"><div class="ic">🔥</div><h3>Серия занятий</h3><p>Занимайся каждый день — огонёк растёт. Пропустил день — начинаешь заново. Мотивация не сбавлять темп.</p></div>
+    <div class="card"><div class="ic">✦</div><h3>Опыт и уровни</h3><p>За уроки, песни и практику капает XP. Копишь опыт — повышаешь уровень музыканта.</p></div>
+    <div class="card"><div class="ic">★</div><h3>Достижения</h3><p>Открывай награды за первые шаги, стрики, выученные песни и покорённые уровни курса.</p></div>
+  </div>
 
-  <script src="app.js?v=v11-fixed2"></script>
-<script>/* v5 is fully contained in app.js */</script>
+  <div class="vhead" style="margin-top:38px"><h2>Продолжить</h2></div>
+  <div class="grid g2">
+    <div class="card" style="cursor:pointer" data-go="course">
+      <div class="ic">▦</div><h3>Следующий урок курса</h3>
+      <p id="nextLessonTxt">Урок 1 · Знакомство с инструментом</p>
+    </div>
+    <div class="card" style="cursor:pointer" data-go="practice">
+      <div class="ic">◎</div><h3>Разминка на 5 минут</h3>
+      <p>Тренажёр нот — лучший способ начать день за инструментом.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COURSE ================= -->
+<section class="view" id="course">
+  <div class="vhead">
+    <span class="eyebrow">Полный курс</span>
+    <h2>Курс игры на синтезаторе — 100 уроков</h2>
+    <p>Шесть уровней, выстроенных по нарастанию. Проходи по порядку: каждый урок даёт +25 XP и открывает следующий.</p>
+  </div>
+  <div id="courseWrap"></div>
+</section>
+
+<!-- ================= PRACTICE ================= -->
+<section class="view" id="practice">
+  <div class="vhead">
+    <span class="eyebrow">Тренажёры</span>
+    <h2>Практика</h2>
+    <p>Играй на клавиатуре мышью или клавишами A S D F G H J (белые) и W E T Y U (чёрные). Выбери режим и набивай точность.</p>
+  </div>
+  <div class="ptabs" id="ptabs">
+    <button class="fbtn on" data-mode="free">🎹 Свободная игра</button>
+    <button class="fbtn" data-mode="notes">♪ Угадай ноту</button>
+    <button class="fbtn" data-mode="chords">⬣ Аккорды</button>
+    <button class="fbtn" data-mode="rhythm">⏱ Ритм</button>
+  </div>
+  <div class="pcard">
+    <div class="prompt-note" id="pPrompt">Свободная игра — просто жми клавиши 🎶</div>
+    <div class="keyboard"><div class="kbd-inner" id="kbd"></div></div>
+    <div class="score" id="pScore"></div>
+    <div style="text-align:center;margin-top:14px"><button class="btn p" id="pAction" style="display:none">Начать</button></div>
+  </div>
+</section>
+
+<!-- ================= SONGS ================= -->
+<section class="view" id="songs">
+  <div class="vhead">
+    <span class="eyebrow">Библиотека · 50+ треков</span>
+    <h2>Песни</h2>
+    <p>От простых мелодий до концертных пьес. Открой песню — внутри видеоурок и пошаговый разбор. Отметь «выучено» за +60 XP.</p>
+  </div>
+  <div class="filters" id="songFilters">
+    <button class="fbtn on" data-f="all">Все</button>
+    <button class="fbtn" data-f="sv">🌾 Stardew Valley</button>
+    <button class="fbtn" data-f="1">Новичок</button>
+    <button class="fbtn" data-f="2">Лёгкие</button>
+    <button class="fbtn" data-f="3">Средние</button>
+    <button class="fbtn" data-f="4">Сложные</button>
+    <button class="fbtn" data-f="5">Виртуоз</button>
+    <input class="search" id="songSearch" placeholder="Поиск песни…">
+  </div>
+  <div class="grid g3" id="songGrid"></div>
+</section>
+
+<!-- ================= ACHIEVEMENTS ================= -->
+<section class="view" id="achievements">
+  <div class="vhead">
+    <span class="eyebrow">Награды</span>
+    <h2>Достижения</h2>
+    <p>Открой все, занимаясь регулярно, проходя уроки и разбирая песни.</p>
+  </div>
+  <div class="grid g2" id="achGrid"></div>
+</section>
+
+</main>
+
+<footer class="wrap">Piano Learning — учебный проект для игры на синтезаторе и фортепиано. Весь прогресс хранится в твоём браузере.</footer>
+
+<!-- MODALS -->
+<div class="modal" id="lessonModal"><div class="sheet" id="lessonSheet"></div></div>
+<div class="modal" id="songModal"><div class="sheet" id="songSheet"></div></div>
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+/* ============================================================
+   PIANO LEARNING — данные и логика
+   ============================================================ */
+
+/* ---------- STATE ---------- */
+const DEFAULT = {xp:0, streak:0, lastDay:null, doneLessons:[], learnedSongs:[], ach:[], practiceHits:0};
+let S = load();
+function load(){try{return Object.assign({},DEFAULT,JSON.parse(localStorage.getItem('pl_v2')||'{}'))}catch(e){return {...DEFAULT}}}
+function save(){localStorage.setItem('pl_v2',JSON.stringify(S))}
+
+/* ---------- AUDIO (Web Audio) ---------- */
+let AC;
+const FREQ={C:261.63,'C#':277.18,D:293.66,'D#':311.13,E:329.63,F:349.23,'F#':369.99,G:392,'G#':415.30,A:440,'A#':466.16,B:493.88};
+function freq(note,oct=4){const base=FREQ[note];return base*Math.pow(2,oct-4);}
+function tone(f,dur=0.6,delay=0){
+  if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+  const t=AC.currentTime+delay;
+  const o=AC.createOscillator(),g=AC.createGain(),o2=AC.createOscillator();
+  o.type='triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2;
+  const g2=AC.createGain();g2.gain.value=.18;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+0.015);
+  g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);o2.connect(g2);g2.connect(g);g.connect(AC.destination);
+  o.start(t);o2.start(t);o.stop(t+dur);o2.stop(t+dur);
+}
+function playNote(note,oct=4,dur=.6){tone(freq(note,oct),dur);}
+
+/* ---------- XP / LEVEL / STREAK ---------- */
+function levelFor(xp){return Math.floor(xp/300)+1;}
+function addXP(n,msg){
+  const beforeLv=levelFor(S.xp);
+  S.xp+=n;
+  touchStreak();
+  save();renderStats();
+  if(msg)toast('✦ +'+n+' XP — '+msg);
+  const afterLv=levelFor(S.xp);
+  if(afterLv>beforeLv)setTimeout(()=>toast('◆ Новый уровень '+afterLv+'!'),600);
+  checkAch();
+}
+function touchStreak(){
+  const today=new Date().toDateString();
+  if(S.lastDay===today)return;
+  const y=new Date();y.setDate(y.getDate()-1);
+  S.streak=(S.lastDay===y.toDateString())?S.streak+1:1;
+  S.lastDay=today;save();
+}
+function renderStats(){
+  document.getElementById('xp').textContent=S.xp;
+  document.getElementById('streak').textContent=S.streak;
+  const lv=levelFor(S.xp);
+  document.getElementById('lvl').textContent=lv;
+  const into=S.xp%300;
+  document.getElementById('lvbar').style.width=(into/300*100)+'%';
+}
+
+/* ---------- TOAST ---------- */
+function toast(txt){
+  const el=document.createElement('div');el.className='toast';el.innerHTML=txt;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>{el.style.transition='.4s';el.style.opacity='0';el.style.transform='translateY(14px)';
+    setTimeout(()=>el.remove(),400);},2600);
+}
+
+/* ---------- NAVIGATION ---------- */
+const views=document.querySelectorAll('.view'),navs=document.querySelectorAll('.nav-b');
+function go(v){
+  views.forEach(x=>x.classList.toggle('on',x.id===v));
+  navs.forEach(x=>x.classList.toggle('on',x.dataset.view===v));
+  document.getElementById('nav').classList.remove('open');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+navs.forEach(b=>b.onclick=()=>go(b.dataset.view));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+document.getElementById('burger').onclick=()=>document.getElementById('nav').classList.toggle('open');
+
+/* ============================================================
+   КУРС — 100 уроков по 6 уровням (генерируются по логике)
+   ============================================================ */
+const MODULES=[
+  {t:'Уровень 1 · Первое знакомство',ic:'1',goal:'Освоить инструмент, посадку рук и 7 белых нот',
+   lessons:[
+    ['Знакомство с инструментом','Устройство синтезатора, октавы, как извлекать звук'],
+    ['Правильная посадка и руки','Положение корпуса, запястий и округлённых пальцев'],
+    ['Нумерация пальцев 1–5','Учимся называть и чувствовать каждый палец'],
+    ['Нота До (C) и ориентир','Находим До по группе из двух чёрных клавиш'],
+    ['Ноты Ре и Ми','Добавляем D и E, играем по порядку'],
+    ['Ноты Фа, Соль','Расширяем до F и G, пятипальцевая позиция'],
+    ['Ноты Ля и Си','Завершаем октаву нотами A и B'],
+    ['Вся октава вверх и вниз','Играем C–D–E–F–G–A–B–C ровным темпом'],
+    ['Правая рука: пятипальцевка','C-позиция правой руки без отрыва'],
+    ['Левая рука: пятипальцевка','Та же позиция левой рукой в нижней октаве'],
+    ['Контрольная уровня 1','Сыграй гамму двумя руками по очереди уверенно']
+   ]},
+  {t:'Уровень 2 · Ритм и первые мелодии',ic:'2',goal:'Читать длительности и сыграть первые короткие мелодии',
+   lessons:[
+    ['Доли и счёт «раз-и-два-и»','Чувство равномерной пульсации'],
+    ['Четверти и половинные','Длительности нот и их счёт'],
+    ['Целые и паузы','Держим звук и держим тишину'],
+    ['Восьмые ноты','Дробим долю пополам'],
+    ['Размер 4/4','Самый частый размер, сильная доля'],
+    ['Размер 3/4 — вальс','Раз-два-три по кругу'],
+    ['Мелодия «Весёлые гуси»','Первая узнаваемая мелодия правой рукой'],
+    ['Мелодия «Ода к радости»','Бетховен в одной руке'],
+    ['Легато и стаккато','Связно и отрывисто'],
+    ['Динамика: тихо и громко','p и f, контроль силы удара'],
+    ['Играем под метроном','Ровность — фундамент всего'],
+    ['Контрольная уровня 2','Сыграй короткую мелодию ровно и с динамикой']
+   ]},
+  {t:'Уровень 3 · Две руки и аккорды',ic:'3',goal:'Соединить руки и освоить базовые аккорды',
+   lessons:[
+    ['Интервалы: секунда и терция','Расстояние между нотами на слух и глаз'],
+    ['Кварта, квинта, октава','Крупные интервалы и их звучание'],
+    ['Трезвучие До мажор','Строим первый аккорд C-E-G'],
+    ['Аккорды F и G','Главные аккорды тональности До'],
+    ['Смена аккордов C–F–G','Плавные переходы без пауз'],
+    ['Минорные трезвучия','Am, Dm, Em — грустная краска'],
+    ['Левая рука держит аккорд','Аккомпанемент под мелодию'],
+    ['Две руки вместе: простой аккомпанемент','Мелодия справа, аккорды слева'],
+    ['Разложенные аккорды (арпеджио)','Аккорд по одной ноте'],
+    ['Бас + аккорд (вальсовый бас)','Приём «бас-аккорд-аккорд»'],
+    ['Гармония популярной песни','Последовательность C–G–Am–F'],
+    ['Координация рук','Упражнения на независимость рук'],
+    ['Контрольная уровня 3','Сыграй песню: мелодия + аккордовый аккомпанемент']
+   ]},
+  {t:'Уровень 4 · Тональности и гаммы',ic:'4',goal:'Играть гаммы, понимать знаки и подкладывание пальца',
+   lessons:[
+    ['Чёрные клавиши: диезы и бемоли','Полутоны вверх и вниз'],
+    ['Тон и полутон','Строение любой мажорной гаммы'],
+    ['Гамма До мажор с подкладыванием','Приём 1-го пальца, аппликатура'],
+    ['Гамма Соль мажор (F#)','Первый ключевой знак'],
+    ['Гамма Фа мажор (Bb)','Первый бемоль'],
+    ['Гамма Ре мажор','Два диеза, уверенная аппликатура'],
+    ['Натуральный минор','Ля минор и его характер'],
+    ['Гармонический минор','Повышенная 7-я ступень'],
+    ['Хроматическая гамма','Все 12 полутонов подряд'],
+    ['Трезвучия по ступеням','Аккорды внутри тональности'],
+    ['Квинтовый круг','Как связаны тональности'],
+    ['Транспонирование мелодии','Переносим песню в другую тональность'],
+    ['Гаммы двумя руками','Параллельное движение в октаву'],
+    ['Контрольная уровня 4','Сыграй 2 гаммы двумя руками и аккорды тональности']
+   ]},
+  {t:'Уровень 5 · Техника и выразительность',ic:'5',goal:'Беглость, педаль и музыкальная подача',
+   lessons:[
+    ['Упражнения Ганона №1','Беглость и ровность пальцев'],
+    ['Упражнения Ганона №2','Независимость слабых пальцев'],
+    ['Трели и мелизмы','Украшения мелодии'],
+    ['Октавы и скачки','Точность крупных движений'],
+    ['Правая педаль (сустейн)','Когда и как нажимать педаль'],
+    ['Смена педали без грязи','Синхронизация ноги и рук'],
+    ['Арпеджио через октавы','Широкие разложенные аккорды'],
+    ['Полифония: два голоса','Ведём две линии одновременно'],
+    ['Рубато и агогика','Свобода темпа ради выразительности'],
+    ['Фразировка и дыхание','Мелодия как речь'],
+    ['Септаккорды','G7, Dm7 — джазовая краска'],
+    ['Синкопы и свинг','Смещённый акцент и качание'],
+    ['Игра с опережающим чтением','Смотрим на ноту вперёд'],
+    ['Контрольная уровня 5','Исполни пьесу с педалью и динамикой']
+   ]},
+  {t:'Уровень 6 · Чтение с листа и репертуар',ic:'6',goal:'Самостоятельно разбирать ноты и собрать репертуар',
+   lessons:[
+    ['Скрипичный ключ','Ноты на нотном стане, линейки'],
+    ['Басовый ключ','Чтение левой руки'],
+    ['Ноты на добавочных линейках','Высокие и низкие'],
+    ['Чтение ритма с листа','Пробегаем длительности глазами'],
+    ['Разбор новой пьесы по шагам','Алгоритм: руки отдельно → вместе'],
+    ['Чтение с листа: лёгкий этюд','Играем незнакомое с первого раза'],
+    ['Разбор песни по нотам самостоятельно','Применяем весь навык'],
+    ['Собственная аранжировка','Добавляем аккорды к мелодии'],
+    ['Импровизация на аккордах','Свободная игра в тональности'],
+    ['Подбор мелодии на слух','Находим ноты ушами'],
+    ['Выступление: работа над пьесой','Доводим произведение до концерта'],
+    ['Как учить любую песню','Личная система разбора'],
+    ['Итоговая пьеса курса','Собери всё: ноты, педаль, динамика'],
+    ['Выпускной: уверенный музыкант','Диагностика навыка и план дальше']
+   ]}
+];
+// добираем до 100 уроков дополнительными этюдами, чтобы прогрессия была плотной
+(function pad(){
+  let total=MODULES.reduce((a,m)=>a+m.lessons.length,0);
+  const extra=[
+    ['Этюд на беглость','Чистим ровность в быстром темпе'],
+    ['Этюд на аккорды','Закрепляем смену гармоний'],
+    ['Этюд на координацию','Независимость рук в движении'],
+    ['Повторение и закрепление','Возвращаемся к пройденному без ошибок']
+  ];
+  let i=0;
+  while(total<100){
+    const m=MODULES[(i+2)%MODULES.length]; // раскидываем по средним/старшим уровням
+    const e=extra[i%extra.length];
+    m.lessons.push([e[0]+' №'+(Math.floor(i/extra.length)+1),e[1]]);
+    total++;i++;
+  }
+})();
+
+// плоский список уроков с глобальным индексом
+const LESSONS=[];
+MODULES.forEach((m,mi)=>m.lessons.forEach((l,li)=>{
+  LESSONS.push({id:LESSONS.length,mod:mi,title:l[0],desc:l[1],modTitle:m.t});
+}));
+
+function lessonUnlocked(id){return id===0 || S.doneLessons.includes(id-1);}
+
+function renderCourse(){
+  const wrap=document.getElementById('courseWrap');wrap.innerHTML='';
+  let gid=0;
+  MODULES.forEach((m,mi)=>{
+    const ids=m.lessons.map(()=>gid++);
+    const doneC=ids.filter(id=>S.doneLessons.includes(id)).length;
+    const pct=Math.round(doneC/ids.length*100);
+    const openFirst = ids.some(id=>lessonUnlocked(id)&&!S.doneLessons.includes(id)) && doneC<ids.length;
+    const mod=document.createElement('div');mod.className='module'+(openFirst?' open':'');
+    mod.innerHTML=`
+      <div class="mod-head">
+        <div class="mod-ic">${m.ic}</div>
+        <div class="mod-meta"><h3>${m.t}</h3><div class="sub">🎯 ${m.goal} · ${ids.length} уроков</div></div>
+        <div class="mod-prog">
+          <div class="ring" style="--p:${pct}"><span>${pct}%</span></div>
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+      <div class="lessons">${m.lessons.map((l,li)=>{
+        const id=ids[li];const done=S.doneLessons.includes(id);const lock=!lessonUnlocked(id);
+        return `<div class="lesson ${done?'done':''} ${lock?'lock':''}" data-les="${id}">
+          <div class="ln">${done?'✓':(id+1)}</div>
+          <div class="lt"><b>Урок ${id+1}. ${l[0]}</b><small>${l[1]}</small></div>
+          ${li===m.lessons.length-1?'<span class="tag goal">контроль</span>':(lock?'<span class="tag">🔒</span>':(done?'':'<span class="tag new">+25 XP</span>'))}
+        </div>`;
+      }).join('')}</div>`;
+    mod.querySelector('.mod-head').onclick=()=>mod.classList.toggle('open');
+    mod.querySelectorAll('.lesson').forEach(el=>{
+      el.onclick=(e)=>{e.stopPropagation();const id=+el.dataset.les;
+        if(!lessonUnlocked(id)){toast('🔒 Сначала пройди предыдущий урок');return;}
+        openLesson(id);};
+    });
+    wrap.appendChild(mod);
+  });
+  // следующий урок на главной
+  const next=LESSONS.find(l=>!S.doneLessons.includes(l.id));
+  document.getElementById('nextLessonTxt').textContent=next?`Урок ${next.id+1} · ${next.title}`:'Курс пройден — ты молодец! 🎉';
+}
+
+function openLesson(id){
+  const l=LESSONS[id];const done=S.doneLessons.includes(id);
+  const sheet=document.getElementById('lessonSheet');
+  sheet.innerHTML=`
+    <div class="sheet-head">
+      <div><div class="artist">${l.modTitle}</div><h2>Урок ${id+1}. ${l.title}</h2></div>
+      <button class="x" onclick="closeModal('lessonModal')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <p style="color:var(--mut);margin-bottom:16px">${l.desc}.</p>
+      <h3 style="margin-bottom:10px;font-size:1.05rem">Что делаем на уроке</h3>
+      <div class="steps" style="margin-bottom:20px">
+        <div class="step"><div><b>Теория</b><p>Разбираем «${l.title}»: зачем это нужно и как звучит.</p></div></div>
+        <div class="step"><div><b>Показ на клавиатуре</b><p>Смотрим, где находятся нужные ноты и позиции рук.</p></div></div>
+        <div class="step"><div><b>Медленно руками отдельно</b><p>Повторяем приём правой, затем левой рукой под счёт.</p></div></div>
+        <div class="step"><div><b>Собираем вместе</b><p>Играем в комфортном темпе, затем ускоряемся под метроном.</p></div></div>
+        <div class="step"><div><b>Закрепление</b><p>5–10 минут практики до чистого исполнения — и урок засчитан.</p></div></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn g" onclick="go('practice');closeModal('lessonModal')">◎ К тренажёру</button>
+        <button class="btn p" id="doneBtn" ${done?'disabled style="opacity:.6"':''}>${done?'✓ Урок пройден':'Отметить пройденным (+25 XP)'}</button>
+      </div>
+    </div>`;
+  if(!done)sheet.querySelector('#doneBtn').onclick=()=>{
+    S.doneLessons.push(id);save();addXP(25,'урок пройден');
+    renderCourse();renderAch();closeModal('lessonModal');
+  };
+  openModal('lessonModal');
+}
+
+/* ============================================================
+   БИБЛИОТЕКА ПЕСЕН — 50+ (10 из Stardew Valley) с видео
+   diff: 1 новичок … 5 виртуоз. yt — id видео (вставлено по разбору на пианино)
+   ============================================================ */
+const SONGS=[
+  // --- Stardew Valley (10) ---
+  {t:'Stardew Valley — Overture',a:'Eric Barone',d:3,sv:1,yt:'VWhlF6xhZyc',cover:'🌾',c:'#5ee7c2',
+   steps:['Главная тема игры в тональности, узнаваемая с первых нот','Правая ведёт мелодию, левая даёт мягкий аккордовый фон','Разбери по 4 такта, затем соедини руки медленно','Добавь педаль на смене гармоний для «живого» звучания']},
+  {t:'Spring — The Valley Comes Alive',a:'Eric Barone',d:3,sv:1,yt:'8sh31m-QBvU',cover:'🌱',c:'#8ef0b0',
+   steps:['Весенняя тема — лёгкая и светлая','Арпеджио в левой руке создаёт движение','Сначала выучи рисунок левой руки отдельно','Мелодию накладывай сверху не торопясь']},
+  {t:'Dance of the Moonlight Jellies',a:'Eric Barone',d:2,sv:1,yt:'WfhdPgoHmKA',cover:'🪼',c:'#6ad0ff',
+   steps:['Спокойная ночная тема фестиваля','Медленный темп — отлично для новичка','Левая рука держит длинные аккорды','Следи за ровностью, звук должен «плыть»']},
+  {t:'Fall — Raven’s Descent',a:'Eric Barone',d:4,sv:1,yt:'EfPlD1CfkIU',cover:'🍂',c:'#ffcf5a',
+   steps:['Осенняя тема с минорным настроением','Более плотная фактура и смены позиций','Раздели на фразы и учи по частям','Контролируй динамику — есть нарастания']},
+  {t:'Winter — Ancient',a:'Eric Barone',d:3,sv:1,yt:'hzbGaF1hEDo',cover:'❄️',c:'#bcd8ff',
+   steps:['Зимняя загадочная тема','Протяжная мелодия на фоне аккордов','Используй педаль для «ледяного» эха','Держи ровный медленный пульс']},
+  {t:'Pelican Town',a:'Eric Barone',d:2,sv:1,yt:'tC94rLWn52Y',cover:'🏘️',c:'#5ee7c2',
+   steps:['Дневная тема городка — бодрая и приятная','Простой аккомпанемент слева','Отличная песня для закрепления аккордов C-G-Am-F','Играй в среднем темпе с лёгким свингом']},
+  {t:'Mines (Cloth)',a:'Eric Barone',d:2,sv:1,yt:'Ruf2TL6AN1c',cover:'⛏️',c:'#a49fc4',
+   steps:['Тихая атмосферная тема шахт','Медленно и минималистично — хорошо для новичка','Длинные ноты правой, редкие аккорды слева','Главное — атмосфера и ровность']},
+  {t:'Nocturne of Ice (Winter)',a:'Eric Barone',d:4,sv:1,yt:'1IkvbVaoX2w',cover:'🧊',c:'#6ad0ff',
+   steps:['Красивая зимняя пьеса ноктюрнового типа','Широкие арпеджио в левой руке','Нужна уверенная педаль и фразировка','Учи медленно, добивайся певучей мелодии']},
+  {t:'Winter — The Wind Can Be Still',a:'Eric Barone',d:3,sv:1,yt:'nfNVpcpYsvg',cover:'🌬️',c:'#bcd8ff',
+   steps:['Нежная зимняя тема','Спокойный темп, аккордовое сопровождение','Следи за балансом рук — мелодия громче','Добавь педаль для мягкости']},
+  {t:'Grandpa’s Theme',a:'Eric Barone',d:3,sv:1,yt:'IkkrbINh2Ro',cover:'👴',c:'#ffcf5a',
+   steps:['Трогательная тема дедушки','Простая, но очень выразительная мелодия','Сконцентрируйся на фразировке и динамике','Темп свободный, допускается лёгкое рубато']},
+
+  // --- Новичок (d1) ---
+  {t:'Ода к радости',a:'Л. ван Бетховен',d:1,yt:'',cover:'🎵',c:'#5ee7c2',steps:['Идеальная первая мелодия одной рукой','Все ноты рядом, без скачков','Выучи правую руку, затем добавь простой бас','Играй ровно под счёт']},
+  {t:'Жили у бабуси',a:'Народная',d:1,yt:'',cover:'🪿',c:'#8ef0b0',steps:['Короткая песня в пять нот','Отрабатываем пятипальцевую позицию','Пой и играй одновременно','Повтори несколько раз без ошибок']},
+  {t:'Ты да я',a:'Детская',d:1,yt:'',cover:'🧸',c:'#6ad0ff',steps:['Простая попевка для начинающих','Движение только по соседним нотам','Правая рука, медленный темп','Следи за округлыми пальцами']},
+  {t:'Маленькой ёлочке',a:'Детская',d:1,yt:'',cover:'🎄',c:'#5ee7c2',steps:['Знакомая новогодняя мелодия','Небольшой диапазон','Сначала проговори ритм, потом играй','Добавь басовую ноту на сильную долю']},
+  {t:'Twinkle Twinkle Little Star',a:'Народная',d:1,yt:'',cover:'⭐',c:'#ffcf5a',steps:['Классика для первого дня','Повторяющиеся фразы легко запомнить','Правая рука, затем бас по аккордам C-F-G','Играй уверенно и ровно']},
+  {t:'Во поле берёза стояла',a:'Народная',d:1,yt:'',cover:'🌳',c:'#8ef0b0',steps:['Народная мелодия в миноре','Хорошо тренирует певучесть','Медленный темп, связная игра легато','Добавь минорные аккорды слева']},
+
+  // --- Лёгкие (d2) ---
+  {t:'Happy Birthday',a:'Трад.',d:2,yt:'',cover:'🎂',c:'#ff7bd0',steps:['Песня, которую все знают','Есть один скачок — отработай его','Аккорды C-G-F в левой руке','Сыграй для близких наизусть']},
+  {t:'Jingle Bells',a:'J. Pierpont',d:2,yt:'',cover:'🔔',c:'#6ad0ff',steps:['Бодрая рождественская мелодия','Чёткий ритм восьмыми','Правая ведёт, левая даёт аккорды','Держи весёлый ровный темп']},
+  {t:'Канкан',a:'Ж. Оффенбах',d:2,yt:'',cover:'💃',c:'#ff7bd0',steps:['Задорная быстрая мелодия','Тренирует беглость правой руки','Начни медленно, ускоряйся постепенно','Чёткая артикуляция стаккато']},
+  {t:'Лунная походка (Billie Jean riff)',a:'M. Jackson',d:2,yt:'',cover:'🕺',c:'#9d6bff',steps:['Узнаваемая бас-линия','Ритмически цепкая партия левой руки','Сыграй рифф по кругу ровно','Добавь синкопу в мелодию']},
+  {t:'Besame Mucho',a:'C. Velázquez',d:2,yt:'',cover:'🌹',c:'#ff7bd0',steps:['Романтичная мелодия','Минорная окраска и красивые аккорды','Левая — бас-аккорд, правая — тема','Играй певуче, с чувством']},
+
+  // --- Средние (d3) ---
+  {t:'Für Elise',a:'Л. ван Бетховен',d:3,yt:'tOpdCxy7N5M',cover:'🎼',c:'#9d6bff',steps:['Знаменитая тема, узнают все','Чередование нот E-D# в начале','Разбери по фразам, следи за аппликатурой','Соедини руки медленно, затем ускоряй']},
+  {t:'River Flows In You',a:'Yiruma',d:3,yt:'w7mole4Cfak',cover:'💧',c:'#6ad0ff',steps:['Любимая пьеса начинающих','Повторяющийся рисунок левой руки','Выучи аккомпанемент до автоматизма','Мелодию веди певуче с педалью']},
+  {t:'Comptine d’un autre été',a:'Yann Tiersen',d:3,yt:'',cover:'🎠',c:'#9d6bff',steps:['Тема из «Амели»','Непрерывное арпеджио левой руки','Главное — ровность и мягкость','Добавь педаль на каждый такт']},
+  {t:'Mad World',a:'Gary Jules',d:3,yt:'',cover:'🌍',c:'#a49fc4',steps:['Атмосферная меланхоличная песня','Простые аккорды, акцент на настроении','Левая — аккорды, правая — мелодия','Играй сдержанно, без спешки']},
+  {t:'Someone Like You',a:'Adele',d:3,yt:'',cover:'🎤',c:'#ff7bd0',steps:['Арпеджированный аккомпанемент','Повторяющийся паттерн правой руки','Выучи рисунок, потом добавь вокальную линию','Держи ровный спокойный пульс']},
+  {t:'All of Me',a:'John Legend',d:3,yt:'',cover:'❤️',c:'#ff7bd0',steps:['Популярная баллада','Красивые смены аккордов','Левая — бас, правая — аккорды и мелодия','Следи за фразировкой']},
+  {t:'Perfect',a:'Ed Sheeran',d:3,yt:'',cover:'💍',c:'#5ee7c2',steps:['Вальсовый размер 6/8','Бас-аккорд-аккорд в левой руке','Выучи сопровождение, добавь мелодию','Играй мягко и напевно']},
+  {t:'Хрустальный звон (Kiss the Rain)',a:'Yiruma',d:3,yt:'',cover:'🌧️',c:'#6ad0ff',steps:['Лиричная фортепианная пьеса','Арпеджио и певучая мелодия','Разбей на части, учи медленно','Используй педаль для глубины']},
+
+  // --- Сложные (d4) ---
+  {t:'Nuvole Bianche',a:'L. Einaudi',d:4,yt:'UyQz1gAJziI',cover:'☁️',c:'#bcd8ff',steps:['Эмоциональная современная пьеса','Широкие арпеджио в обеих руках','Учи секциями, следи за педалью','Нарастания делай постепенно']},
+  {t:'Clair de Lune',a:'C. Debussy',d:4,yt:'ogAP1fUqERk',cover:'🌙',c:'#9d6bff',steps:['Импрессионистский шедевр','Тонкая педаль и нюансы динамики','Очень медленный разбор по тактам','Добивайся воздушного звучания']},
+  {t:'Gymnopédie №1',a:'E. Satie',d:4,yt:'',cover:'🕊️',c:'#bcd8ff',steps:['Медленная, но требует вкуса','Бас-аккорд слева, парящая мелодия справа','Следи за ровностью аккомпанемента','Главное — тишина и простор звука']},
+  {t:'Interstellar — Main Theme',a:'H. Zimmer',d:4,yt:'',cover:'🚀',c:'#6ad0ff',steps:['Нарастающая космическая тема','Повторяющиеся фигурации с крещендо','Держи пульс, наращивай динамику','Педаль создаёт объём']},
+  {t:'Merry-Go-Round of Life',a:'J. Hisaishi',d:4,yt:'',cover:'🎡',c:'#ff7bd0',steps:['Вальс из «Ходячего замка»','Красивый, но технически плотный','Учи руки отдельно, затем вместе','Следи за вальсовым покачиванием']},
+  {t:'A Thousand Years',a:'Christina Perri',d:4,yt:'',cover:'⏳',c:'#ff7bd0',steps:['Арпеджированная баллада','Непрерывный рисунок правой руки','Добейся ровности, затем выведи мелодию','Педаль по гармонии']},
+
+  // --- Виртуоз (d5) ---
+  {t:'Прелюдия до мажор (ХТК)',a:'И. С. Бах',d:5,yt:'',cover:'⛪',c:'#ffcf5a',steps:['Непрерывные разложенные аккорды','Абсолютная ровность — главная задача','Учи по тактам, слушай гармонию','Педаль почти не нужна']},
+  {t:'Турецкий марш',a:'В. А. Моцарт',d:5,yt:'',cover:'🥁',c:'#ffcf5a',steps:['Быстрый и блестящий','Требует беглости и чёткости','Медленный разбор обязателен','Постепенно доводи до концертного темпа']},
+  {t:'Ноктюрн Es-dur',a:'Ф. Шопен',d:5,yt:'',cover:'🌃',c:'#9d6bff',steps:['Певучая мелодия с украшениями','Широкий аккомпанемент левой руки','Рубато и тонкая педаль','Работай над фразировкой долго']},
+  {t:'La Campanella',a:'Ф. Лист',d:5,yt:'',cover:'🔔',c:'#ff7bd0',steps:['Один из сложнейших этюдов','Огромные скачки и трели','Только после уверенной техники','Разбирай микроскопически, по мотивам']},
+  {t:'Rondo Alla Turca (full)',a:'В. А. Моцарт',d:5,yt:'',cover:'🎹',c:'#ffcf5a',steps:['Полная версия турецкого рондо','Контрастные разделы','Каждый раздел учи отдельно','Собирай целиком в финале']},
+
+  // --- добор до 50+ (разнообразие) ---
+  {t:'Can You Feel the Love Tonight',a:'E. John',d:3,yt:'',cover:'🦁',c:'#ffcf5a',steps:['Тема из «Короля Льва»','Напевная мелодия','Аккорды слева, тема справа','Играй мягко']},
+  {t:'My Heart Will Go On',a:'J. Horner',d:3,yt:'',cover:'🚢',c:'#6ad0ff',steps:['Тема из «Титаника»','Эмоциональная широкая мелодия','Следи за дыханием фраз','Педаль по гармонии']},
+  {t:'Hallelujah',a:'L. Cohen',d:2,yt:'',cover:'🙏',c:'#ffcf5a',steps:['Простые красивые аккорды','Размер 6/8','Бас-аккорд в левой руке','Пой и играй вместе']},
+  {t:'Let It Be',a:'The Beatles',d:2,yt:'',cover:'🎸',c:'#5ee7c2',steps:['Классика на 4 аккордах','C-G-Am-F','Отличная песня для аккомпанемента','Добавь мелодию сверху']},
+  {t:'Imagine',a:'J. Lennon',d:2,yt:'',cover:'☮️',c:'#bcd8ff',steps:['Спокойная песня','Простой аккордовый ход','Правая дублирует мелодию','Держи ровный темп']},
+  {t:'The Entertainer',a:'S. Joplin',d:4,yt:'',cover:'🎩',c:'#ffcf5a',steps:['Классический рэгтайм','Синкопы и прыгающий бас','Учи руки раздельно','Чёткий весёлый ритм']},
+  {t:'Prelude in E minor',a:'Ф. Шопен',d:4,yt:'',cover:'🌫️',c:'#a49fc4',steps:['Медленная грустная прелюдия','Аккорды в левой, мелодия в правой','Следи за голосоведением','Тонкая динамика']},
+  {t:'Moonlight Sonata (1 ч.)',a:'Л. ван Бетховен',d:4,yt:'',cover:'🌕',c:'#9d6bff',steps:['Триоли в правой руке весь текст','Ровность арпеджио — ключ','Бас октавами в левой','Очень спокойный темп']},
+  {t:'Yesterday',a:'The Beatles',d:3,yt:'',cover:'📻',c:'#ffcf5a',steps:['Мелодичная баллада','Интересные смены аккордов','Левая — бас-аккорд','Веди мелодию певуче']},
+  {t:'Je te laisserai des mots',a:'Patrick Watson',d:2,yt:'',cover:'✉️',c:'#ff7bd0',steps:['Нежная короткая пьеса','Повторяющийся рисунок','Выучи паттерн, добавь мелодию','Играй тихо и мягко']},
+  {t:'Summer',a:'J. Hisaishi',d:4,yt:'',cover:'☀️',c:'#5ee7c2',steps:['Светлая тема Хисаиси','Лёгкое стаккато в мелодии','Аккомпанемент ровными восьмыми','Держи солнечный характер']},
+  {t:'Married Life (Up)',a:'M. Giacchino',d:3,yt:'',cover:'🎈',c:'#ff7bd0',steps:['Вальс из «Вверх»','Трогательная тема','Бас-аккорд-аккорд слева','Играй с душой']},
+  {t:'Fly Me to the Moon',a:'B. Howard',d:3,yt:'',cover:'🌛',c:'#6ad0ff',steps:['Джазовый стандарт','Красивые септаккорды','Левая держит гармонию','Добавь лёгкий свинг']}
+];
+
+const DIFFNAME={1:'Новичок',2:'Лёгкая',3:'Средняя',4:'Сложная',5:'Виртуоз'};
+let songFilter='all',songQuery='';
+
+function renderSongs(){
+  const grid=document.getElementById('songGrid');grid.innerHTML='';
+  SONGS.forEach((s,i)=>{
+    if(songFilter==='sv'&&!s.sv)return;
+    if(['1','2','3','4','5'].includes(songFilter)&&String(s.d)!==songFilter)return;
+    if(songQuery&&!(s.t+s.a).toLowerCase().includes(songQuery))return;
+    const learned=S.learnedSongs.includes(i);
+    const el=document.createElement('div');el.className='song';
+    el.innerHTML=`
+      <div class="top">
+        <div class="cover" style="background:${s.c}22;border:1px solid ${s.c}44">${s.cover}</div>
+        <span class="diff d${s.d}">${DIFFNAME[s.d]}</span>
+      </div>
+      <div><h3>${s.t}</h3><div class="artist">${s.a}</div></div>
+      <div class="meta">
+        ${s.sv?'<span class="sv-badge">STARDEW VALLEY</span>':''}
+        ${s.yt?'<span>▶ видео</span>':'<span>♪ разбор</span>'}
+        ${learned?'<span style="color:var(--mint);margin-left:auto">✓ выучено</span>':''}
+      </div>`;
+    el.onclick=()=>openSong(i);
+    grid.appendChild(el);
+  });
+  if(!grid.children.length)grid.innerHTML='<p style="color:var(--dim)">Ничего не найдено 🔍</p>';
+}
+document.getElementById('songFilters').querySelectorAll('.fbtn').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#songFilters .fbtn').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');songFilter=b.dataset.f;renderSongs();
+});
+document.getElementById('songSearch').oninput=e=>{songQuery=e.target.value.toLowerCase();renderSongs();};
+
+function openSong(i){
+  const s=SONGS[i];const learned=S.learnedSongs.includes(i);
+  const sheet=document.getElementById('songSheet');
+  sheet.innerHTML=`
+    <div class="sheet-head">
+      <div>
+        <div class="artist">${s.a}${s.sv?' · Stardew Valley':''}</div>
+        <h2>${s.cover} ${s.t}</h2>
+      </div>
+      <button class="x" onclick="closeModal('songModal')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="badge-row">
+        <span class="diff d${s.d}">${DIFFNAME[s.d]}</span>
+        ${s.sv?'<span class="sv-badge">🌾 STARDEW VALLEY</span>':''}
+      </div>
+      ${s.yt?`<div class="vframe"><iframe src="https://www.youtube.com/embed/${s.yt}" title="${s.t}" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`
+        :`<div class="vframe" style="display:grid;place-items:center;text-align:center;padding:20px">
+            <div style="color:var(--mut)">🎬 Видеоурок скоро появится.<br><small style="color:var(--dim)">Вставь свою YouTube-ссылку в поле <code>yt</code> этой песни в коде.</small></div>
+          </div>`}
+      <h3 style="margin-bottom:10px;font-size:1.05rem">Как выучить эту песню</h3>
+      <div class="steps" style="margin-bottom:20px">
+        ${s.steps.map(st=>`<div class="step"><div><p>${st}.</p></div></div>`).join('')}
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn g" onclick="go('practice');closeModal('songModal')">◎ Потренировать на клавиатуре</button>
+        <button class="btn p" id="learnBtn" ${learned?'disabled style="opacity:.6"':''}>${learned?'✓ Песня выучена':'Отметить выученной (+60 XP)'}</button>
+      </div>
+    </div>`;
+  if(!learned)sheet.querySelector('#learnBtn').onclick=()=>{
+    S.learnedSongs.push(i);save();addXP(60,'песня выучена: '+s.t);
+    renderSongs();renderAch();closeModal('songModal');
+  };
+  openModal('songModal');
+}
+
+/* ============================================================
+   ПРАКТИКА — виртуальная клавиатура + режимы
+   ============================================================ */
+const WHITE=['C','D','E','F','G','A','B','C','D','E','F','G'];
+const BLACK={0:'C#',1:'D#',3:'F#',4:'G#',5:'A#',7:'C#',8:'D#',10:'F#',11:'G#'};
+const KEYMAP={a:['C',0],s:['D',1],d:['E',2],f:['F',3],g:['G',4],h:['A',5],j:['B',6],
+  k:['C',7],w:['C#',0],e:['D#',1],t:['F#',3],y:['G#',4],u:['A#',5]};
+let pMode='free',pTarget=null,pScore={ok:0,total:0},pChordKeys=[];
+
+function buildKbd(){
+  const kbd=document.getElementById('kbd');kbd.innerHTML='';
+  WHITE.forEach((n,idx)=>{
+    const oct=idx<7?4:5;
+    const k=document.createElement('div');k.className='key';k.dataset.note=n;k.dataset.i=idx;
+    k.textContent=n;
+    k.onclick=()=>hitKey(n,oct,idx,k);
+    kbd.appendChild(k);
+    if(BLACK[idx]!==undefined){
+      const b=document.createElement('div');b.className='key black';b.dataset.note=BLACK[idx];b.dataset.i='b'+idx;
+      b.style.left=(idx*41+28)+'px';
+      b.onclick=(e)=>{e.stopPropagation();hitKey(BLACK[idx],oct,'b'+idx,b);};
+      kbd.appendChild(b);
+    }
+  });
+}
+function flash(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),140);}
+function hitKey(note,oct,idx,el){
+  playNote(note,oct,.7);flash(el);
+  S.practiceHits=(S.practiceHits||0)+1;save();
+  if(pMode==='notes')checkNote(note);
+  else if(pMode==='chords')checkChord(note,idx);
+  if(S.practiceHits%40===0)addXP(10,'практика');
+  checkAch();
+}
+// клавиатура ПК
+document.addEventListener('keydown',e=>{
+  if(e.repeat)return;const m=KEYMAP[e.key.toLowerCase()];if(!m)return;
+  const [note]=m;
+  const els=[...document.querySelectorAll('.key')];
+  const el=els.find(x=>x.dataset.note===note);
+  if(el){const idx=el.dataset.i;hitKey(note,note.includes('#')?4:4,idx,el);}
+});
+
+function setMode(m){
+  pMode=m;pScore={ok:0,total:0};pTarget=null;
+  document.querySelectorAll('#ptabs .fbtn').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  const act=document.getElementById('pAction');const scr=document.getElementById('pScore');
+  scr.innerHTML='';
+  if(m==='free'){document.getElementById('pPrompt').textContent='Свободная игра — просто жми клавиши 🎶';act.style.display='none';}
+  if(m==='notes'){act.style.display='inline-flex';act.textContent='Новая нота';act.onclick=newNote;newNote();}
+  if(m==='chords'){act.style.display='inline-flex';act.textContent='Новый аккорд';act.onclick=newChord;newChord();}
+  if(m==='rhythm'){act.style.display='inline-flex';act.textContent='▶ Прослушать ритм';act.onclick=playRhythm;document.getElementById('pPrompt').textContent='Нажми «Прослушать ритм» и повтори ровный пульс';}
+  updScore();
+}
+document.getElementById('ptabs').querySelectorAll('.fbtn').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+
+function updScore(){
+  if(pMode==='free'||pMode==='rhythm'){document.getElementById('pScore').innerHTML='';return;}
+  document.getElementById('pScore').innerHTML=`Верно: <b>${pScore.ok}</b> · Всего: ${pScore.total} · Точность: <b>${pScore.total?Math.round(pScore.ok/pScore.total*100):0}%</b>`;
+}
+function newNote(){const pool=['C','D','E','F','G','A','B'];pTarget=pool[Math.floor(Math.random()*7)];
+  document.getElementById('pPrompt').innerHTML='Найди и сыграй ноту: <span class="gt">'+pTarget+'</span>';}
+function checkNote(note){
+  pScore.total++;
+  if(note===pTarget){pScore.ok++;toast('✓ Верно!');addXP(2);setTimeout(newNote,500);}
+  else toast('✗ Это '+note+', ищи '+pTarget);
+  updScore();
+}
+const CHORDS={'C мажор':['C','E','G'],'F мажор':['F','A','C'],'G мажор':['G','B','D'],
+  'A минор':['A','C','E'],'D минор':['D','F','A'],'E минор':['E','G','B']};
+function newChord(){const names=Object.keys(CHORDS);const n=names[Math.floor(Math.random()*names.length)];
+  pTarget=n;pChordKeys=[];
+  document.getElementById('pPrompt').innerHTML='Собери аккорд: <span class="gt">'+n+'</span> <small style="color:var(--dim)">('+CHORDS[n].join('–')+')</small>';}
+function checkChord(note){
+  const need=CHORDS[pTarget];
+  if(need.includes(note)&&!pChordKeys.includes(note))pChordKeys.push(note);
+  if(pChordKeys.length===need.length){pScore.ok++;pScore.total++;
+    need.forEach((nn,i)=>playNote(nn,4,.9));toast('✓ Аккорд '+pTarget+' собран!');addXP(4);
+    setTimeout(newChord,700);updScore();}
+}
+function playRhythm(){
+  const seq=[0,.5,1,1.5,2,2.4,2.8];
+  seq.forEach(t=>tone(392,.2,t));
+  document.getElementById('pPrompt').textContent='Повтори этот ритм на любой клавише 🥁';
+}
+
+/* ============================================================
+   ДОСТИЖЕНИЯ
+   ============================================================ */
+const ACH=[
+  {id:'first',i:'🎹',t:'Первое касание',d:'Сыграй первую ноту в практике',test:()=>S.practiceHits>=1},
+  {id:'l1',i:'📘',t:'Первый урок',d:'Пройди любой урок курса',test:()=>S.doneLessons.length>=1},
+  {id:'l10',i:'📚',t:'Прилежный ученик',d:'Пройди 10 уроков',test:()=>S.doneLessons.length>=10},
+  {id:'l30',i:'🎓',t:'Полпути',d:'Пройди 50 уроков',test:()=>S.doneLessons.length>=50},
+  {id:'l100',i:'👑',t:'Выпускник',d:'Пройди все 100 уроков',test:()=>S.doneLessons.length>=100},
+  {id:'song1',i:'🎶',t:'Первая песня',d:'Выучи первую песню',test:()=>S.learnedSongs.length>=1},
+  {id:'sv',i:'🌾',t:'Фермер-музыкант',d:'Выучи песню из Stardew Valley',test:()=>S.learnedSongs.some(i=>SONGS[i]&&SONGS[i].sv)},
+  {id:'song10',i:'💿',t:'Репертуар',d:'Выучи 10 песен',test:()=>S.learnedSongs.length>=10},
+  {id:'streak3',i:'🔥',t:'Три дня подряд',d:'Серия занятий 3 дня',test:()=>S.streak>=3},
+  {id:'streak7',i:'⚡',t:'Неделя огня',d:'Серия занятий 7 дней',test:()=>S.streak>=7},
+  {id:'lvl5',i:'⭐',t:'Уровень 5',d:'Достигни 5 уровня музыканта',test:()=>levelFor(S.xp)>=5},
+  {id:'xp1000',i:'✦',t:'1000 XP',d:'Набери 1000 опыта',test:()=>S.xp>=1000}
+];
+function checkAch(){
+  let any=false;
+  ACH.forEach(a=>{if(!S.ach.includes(a.id)&&a.test()){S.ach.push(a.id);any=true;setTimeout(()=>toast('🏆 Достижение: '+a.t),400);}});
+  if(any){save();renderAch();}
+}
+function renderAch(){
+  const g=document.getElementById('achGrid');g.innerHTML='';
+  ACH.forEach(a=>{
+    const unl=S.ach.includes(a.id);
+    const el=document.createElement('div');el.className='ach '+(unl?'unl':'lock');
+    el.innerHTML=`<div class="badge">${unl?a.i:'🔒'}</div><div><h4>${a.t}</h4><p>${a.d}</p></div>`;
+    g.appendChild(el);
+  });
+}
+
+/* ---------- MODAL helpers ---------- */
+function openModal(id){document.getElementById(id).classList.add('on');document.body.style.overflow='hidden';}
+function closeModal(id){document.getElementById(id).classList.remove('on');document.body.style.overflow='';}
+document.querySelectorAll('.modal').forEach(m=>m.onclick=e=>{if(e.target===m)closeModal(m.id);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal.on').forEach(m=>closeModal(m.id));});
+
+/* ---------- HERO mini-piano ---------- */
+(function heroPiano(){
+  const hk=document.getElementById('heroKeys');
+  const notes=['C','D','E','F','G','A','B','C'];
+  notes.forEach((n,i)=>{
+    const w=document.createElement('div');w.className='wk';w.dataset.n=n;
+    if([0,1,3,4,5].includes(i)){const b=document.createElement('div');b.className='bk';w.appendChild(b);}
+    w.onclick=()=>{playNote(n,4,.6);w.classList.add('play');setTimeout(()=>w.classList.remove('play'),160);};
+    hk.appendChild(w);
+  });
+  document.getElementById('heroPlay').onclick=()=>{
+    const mel=[['C',0],['E',.25],['G',.5],['C',.75],['E',1],['D',1.4],['C',1.8]];
+    const ks=[...hk.children];
+    mel.forEach(([n,t])=>{playNote(n,4,.5,);setTimeout(()=>{},0);
+      tone(freq(n,4),.5,t);
+      setTimeout(()=>{const el=ks[['C','D','E','F','G','A','B','C'].indexOf(n)];if(el){el.classList.add('play');setTimeout(()=>el.classList.remove('play'),160);}},t*1000);
+    });
+  };
+})();
+
+/* ---------- INIT ---------- */
+renderStats();renderCourse();renderSongs();renderAch();buildKbd();setMode('free');checkAch();
+</script>
 </body>
 </html>
