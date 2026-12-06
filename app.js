@@ -279,51 +279,84 @@ function renderPiano(box,a,b,hero=false,live=true){
   });
   labels(box);
 }
-function bindKey(k,m){
-  k.addEventListener('pointerdown',e=>{
+function bindKey(k, m) {
+  k.addEventListener('pointerdown', e => {
     e.preventDefault();
-    if(e.ctrlKey||e.metaKey){ (m); return; }
-    played(m,'screen');
+
+    if (e.ctrlKey || e.metaKey) {
+      ctx();
+      ctrl.held = true;
+      ctrlAdd(m);
+      return;
+    }
+
+    played(m, 'screen');
+  });
+
+  k.addEventListener('contextmenu', e => {
+    if (ctrl.held || e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+    }
   });
 }
-  function ctrlAdd(m){
-    ctrl.notes.add(m);
 
-    // подсветить жёлтым сразу при нажатии
-    boxes().forEach(b=>{
-      const k=b.querySelector(`[data-midi="${m}"]`);
-      if(k) k.classList.add('ctrl-sel');
+function ctrlAdd(m) {
+  if (ctrl.notes.has(m)) {
+    ctrl.notes.delete(m);
+
+    boxes().forEach(box => {
+      box.querySelector(`[data-midi="${m}"]`)?.classList.remove('ctrl-sel');
     });
 
-    clearTimeout(ctrl.timer);
-    ctrl.timer=setTimeout(()=>{
-      const ns=[...ctrl.notes].sort((x,y)=>x-y);
-      ctrl.notes.clear();
-
-      // убрать жёлтую подсветку со всех
-      boxes().forEach(b=>b.querySelectorAll('.ctrl-sel').forEach(k=>k.classList.remove('ctrl-sel')));
-
-      if(!ns.length) return;
-      if(ns.length===1){ played(ns[0],'screen'); return; }
-
-      playChord(ns,1.2);
-
-      // зелёная вспышка
-      ns.forEach(n=>{
-        boxes().forEach(b=>{
-          const k=b.querySelector(`[data-midi="${n}"]`);
-          if(!k) return;
-          k.classList.add('ok');
-          setTimeout(()=>k.classList.remove('ok'),700);
-        });
-      });
-
-      S.ctrlChords++; S.totalKeys+=ns.length;
-      toast('Аккорд: '+ns.map(n=>short(n)).join(' + '),'ok',1600);
-      ns.forEach(n=>route(n,'screen'));
-      task(0,false); save();
-    },620);
+    return;
   }
+
+  ctrl.notes.add(m);
+
+  boxes().forEach(box => {
+    box.querySelector(`[data-midi="${m}"]`)?.classList.add('ctrl-sel');
+  });
+}
+
+function finishCtrlChord() {
+  ctrl.held = false;
+
+  if (!ctrl.notes.size) return;
+
+  const notes = [...ctrl.notes].sort((a, b) => a - b);
+  ctrl.notes.clear();
+
+  boxes().forEach(box => {
+    box.querySelectorAll('.ctrl-sel').forEach(key => {
+      key.classList.remove('ctrl-sel');
+    });
+  });
+
+  if (notes.length === 1) {
+    played(notes[0], 'screen');
+    return;
+  }
+
+  playChord(notes, 1.25);
+
+  notes.forEach(note => {
+    flashAll(note, 'ok', 750);
+    route(note, 'screen');
+  });
+
+  S.ctrlChords += 1;
+  S.totalKeys += notes.length;
+
+  task(0, false);
+  save();
+  ach();
+
+  toast(
+    'Аккорд: ' + notes.map(note => short(note)).join(' + '),
+    'ok',
+    1800
+  );
+}
 function played(m,src='screen'){
   playNote(m); flashAll(m,'hit');
   if(src==='screen'){
