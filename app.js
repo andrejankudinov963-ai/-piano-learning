@@ -558,7 +558,7 @@ function loop(){
     return requestAnimationFrame(loop);
   }
   // 2) одиночная нота
-  const y=yin(mic.buf,ac.sampleRate);
+  const y=yin(mic.buf.subarray(4096),ac.sampleRate);
   if(y&&y.f>55&&y.f<2200&&y.conf>0.70){
     const mf=69+12*Math.log2(y.f/440), m=Math.round(mf), cents=Math.round((mf-m)*100);
     if(mic.last===m) mic.stable++; else { mic.last=m; mic.stable=1; }
