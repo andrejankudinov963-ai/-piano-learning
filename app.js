@@ -282,24 +282,48 @@ function renderPiano(box,a,b,hero=false,live=true){
 function bindKey(k,m){
   k.addEventListener('pointerdown',e=>{
     e.preventDefault();
-    if(e.ctrlKey||e.metaKey){ ctrlAdd(m); return; }
+    if(e.ctrlKey||e.metaKey){ (m); return; }
     played(m,'screen');
   });
 }
-function ctrlAdd(m){
-  ctrl.notes.add(m); flashAll(m,'hit',700);
-  clearTimeout(ctrl.timer);
-  ctrl.timer=setTimeout(()=>{
-    const ns=[...ctrl.notes].sort((x,y)=>x-y); ctrl.notes.clear();
-    if(!ns.length) return;
-    if(ns.length===1){ played(ns[0],'screen'); return; }
-    playChord(ns,1.2); ns.forEach(n=>flashAll(n,'ok',800));
-    S.ctrlChords++; S.totalKeys+=ns.length;
-    toast('Аккорд: '+ns.map(n=>short(n)).join(' + '),'ok',1600);
-    ns.forEach(n=>route(n,'screen'));
-    task(0,false); save();
-  },620);
-}
+  function ctrlAdd(m){
+    ctrl.notes.add(m);
+
+    // подсветить жёлтым сразу при нажатии
+    boxes().forEach(b=>{
+      const k=b.querySelector(`[data-midi="${m}"]`);
+      if(k) k.classList.add('ctrl-sel');
+    });
+
+    clearTimeout(ctrl.timer);
+    ctrl.timer=setTimeout(()=>{
+      const ns=[...ctrl.notes].sort((x,y)=>x-y);
+      ctrl.notes.clear();
+
+      // убрать жёлтую подсветку со всех
+      boxes().forEach(b=>b.querySelectorAll('.ctrl-sel').forEach(k=>k.classList.remove('ctrl-sel')));
+
+      if(!ns.length) return;
+      if(ns.length===1){ played(ns[0],'screen'); return; }
+
+      playChord(ns,1.2);
+
+      // зелёная вспышка
+      ns.forEach(n=>{
+        boxes().forEach(b=>{
+          const k=b.querySelector(`[data-midi="${n}"]`);
+          if(!k) return;
+          k.classList.add('ok');
+          setTimeout(()=>k.classList.remove('ok'),700);
+        });
+      });
+
+      S.ctrlChords++; S.totalKeys+=ns.length;
+      toast('Аккорд: '+ns.map(n=>short(n)).join(' + '),'ok',1600);
+      ns.forEach(n=>route(n,'screen'));
+      task(0,false); save();
+    },620);
+  }
 function played(m,src='screen'){
   playNote(m); flashAll(m,'hit');
   if(src==='screen'){
@@ -335,7 +359,7 @@ function heroPiano(){
   const v=ui.hero.closest('.hero-visual');
   if(v&&!v.querySelector('.hero-piano-hint')){
     const h=document.createElement('div'); h.className='hero-piano-hint';
-    h.innerHTML='ЛКМ — сыграть ноту · <b>Ctrl + ЛКМ</b> по нескольким клавишам — собрать аккорд';
+    h.innerHTML='ЛКМ — нота &nbsp;·&nbsp; <b>Ctrl + ЛКМ</b> — аккорд';
     v.appendChild(h);
   }
   ui.heroPlay?.addEventListener('click',()=>playSeq(['C4','E4','G4','C5','B4','G4','E4','C4'],240,.5));
