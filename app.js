@@ -364,7 +364,16 @@ function heroPiano(){
   }
   ui.heroPlay?.addEventListener('click',()=>playSeq(['C4','E4','G4','C5','B4','G4','E4','C4'],240,.5));
 }
-function bigPiano(){ renderPiano(ui.big,48,83,false,true); }
+function bigPiano(){
+  renderPiano(ui.big,48,83,false,true);
+  const shell=ui.big?.closest('.piano-shell')?.parentElement;
+  if(shell && !shell.querySelector('.practice-hint')){
+    const h=document.createElement('div');
+    h.className='practice-hint';
+    h.innerHTML='ЛКМ — нота &nbsp;·&nbsp; <b>Ctrl + ЛКМ</b> — аккорд';
+    shell.appendChild(h);
+  }
+}
 
 function compKeys(){
   const K=['z','s','x','d','c','v','g','b','h','n','j','m','q','2','w','3','e','r','5','t','6','y','7','u','i','9','o','0','p'];
@@ -444,7 +453,7 @@ function start(m){
   if(m==='free'){
     allLabels();
     ui.prompt.textContent='Свободная игра';
-    ui.score.innerHTML='ЛКМ — нота. <b>Ctrl + ЛКМ</b> по нескольким клавишам — аккорд. Включи микрофон, чтобы сайт слышал твой инструмент.';
+    ui.score.innerHTML='ЛКМ — нота &nbsp;·&nbsp; <b>Ctrl + ЛКМ</b> — аккорд &nbsp;·&nbsp; микрофон слышит твой инструмент';
     return;
   }
   if(m==='note'){
