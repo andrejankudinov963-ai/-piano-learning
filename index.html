@@ -65,68 +65,27 @@
 <!-- ============== HOME ============== -->
 <section class="view on" id="home">
   <div class="wrap">
-    <div class="hero">
+    <div class="hero studio">
       <div class="hero-text">
-        <span class="eyebrow">Школа фортепиано и синтезатора</span>
-        <h1>Сыграй первую <em>мелодию</em></h1>
-        <p class="lead">Найди две чёрные клавиши рядом. Белая слева от них — до. Нажми её на экране или сыграй на своём инструменте.</p>
+        <span class="eyebrow">Школа клавишных</span>
+        <h1>Сыграй свою<br><em>первую песню</em></h1>
+        <p class="lead">Начни с пары нот. Сыграй на экране или включи микрофон в уроке и занимайся за своим инструментом.</p>
         <div class="cta">
-          <button class="btn btn-p" data-go="course">Начать курс</button>
-          <button class="btn btn-g" data-go="practice">Открыть клавиатуру</button>
+          <button class="btn btn-p" data-go="course">Начать курс &nbsp; →</button>
+          <button class="btn btn-g" data-go="songs">Выбрать песню</button>
         </div>
-
       </div>
-
-      <div class="hero-visual" id="heroStage">
-        <div class="piano-scene">
-        <div class="piano-lid"><i></i><span>PIANO &nbsp; / &nbsp; 01</span><output id="displayNote">—</output><i></i></div>
-          <div class="piano-keybed">
-            <div class="piano-keys" id="heroKeys"></div>
-          </div>
-          <div class="piano-shadow"></div>
+      <div id="heroStage" class="hero-visual">
+        <div class="stage-head"><b>PL <i>—</i> 24</b><output id="displayNote">Сыграй ноту</output><button id="angle" aria-pressed="false">Вид сверху</button></div>
+        <canvas aria-hidden="true"></canvas>
+        <div id="heroKeys" aria-label="Синтезатор"></div>
+        <div class="desk"><button id="heroPlay">▶ &nbsp; Пример</button>
+          <label>Тембр <select id="voice"><option>Пианино</option><option>Родес</option><option>Орган</option></select></label>
+          <label>Громкость <input id="gain" aria-label="Громкость" type="range" min="0" max="100" value="70"></label>
         </div>
-        <button class="play-pill" id="heroPlay">
-          <svg viewBox="0 0 16 16" width="12" height="12"><path d="M3 2v12l11-6z" fill="currentColor"/></svg>
-          Послушать пример
-        </button>
       </div>
     </div>
-
-    <h2 class="sec-h">Как это работает</h2>
-    <div class="grid g3">
-      <article class="feat">
-        <div class="feat-ic ic-warm"><svg viewBox="0 0 24 24" width="22"><path d="M4 6h16M4 12h16M4 18h10" stroke="#8a5a2b" stroke-width="2" stroke-linecap="round" fill="none"/></svg></div>
-        <h3>С чего начать</h3>
-        <p>Научись находить ноты по группам чёрных клавиш. Потом попробуй держать ритм и сыграть первый аккорд.</p>
-      </article>
-      <article class="feat">
-        <div class="feat-ic ic-sage"><svg viewBox="0 0 24 24" width="22"><circle cx="12" cy="12" r="8" stroke="#4e7a4a" stroke-width="2" fill="none"/><path d="M12 7v5l3 2" stroke="#4e7a4a" stroke-width="2" stroke-linecap="round"/></svg></div>
-        <h3>Игра на своём инструменте</h3>
-        <p>Включи микрофон, сыграй на своём пианино — сайт определит ноту, подтвердит правильность и аккуратно укажет на ошибки.</p>
-      </article>
-      <article class="feat">
-        <div class="feat-ic ic-amber"><svg viewBox="0 0 24 24" width="22"><path d="M5 4h11l3 3v13H5z" stroke="#b07026" stroke-width="2" fill="none"/><path d="M9 9h6M9 13h6M9 17h4" stroke="#b07026" stroke-width="2" stroke-linecap="round"/></svg></div>
-        <h3>Разбор песен</h3>
-        <p>Выбери короткий отрывок. Послушай его, повтори в своём темпе и задержись на трудном месте.</p>
-      </article>
-      <article class="feat">
-        <div class="feat-ic ic-warm"><svg viewBox="0 0 24 24" width="22"><path d="M12 3c1 3-1 4-1 6 0-1-2-2-3-1 0 4 2 6 5 6 4 0 6-3 6-6 0-3-3-3-3-5 0 2-3 2-4 0z" stroke="#a55a24" stroke-width="2" fill="none"/></svg></div>
-        <h3>Ежедневная серия</h3>
-        <p>Занимайся понемногу каждый день — огонёк растёт. На календаре видно все дни практики за последние месяцы.</p>
-      </article>
-      <article class="feat">
-        <div class="feat-ic ic-sage"><svg viewBox="0 0 24 24" width="22"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z" stroke="#4e7a4a" stroke-width="2" fill="none"/></svg></div>
-        <h3>Опыт и уровни</h3>
-        <p>За выполненные упражнения ты получаешь опыт. В статистике видно, сколько заданий ты прошёл и как часто играешь.</p>
-      </article>
-      <article class="feat">
-        <div class="feat-ic ic-amber"><svg viewBox="0 0 24 24" width="22"><rect x="3" y="4" width="18" height="16" rx="2" stroke="#b07026" stroke-width="2" fill="none"/><path d="M3 9h18M8 4v16" stroke="#b07026" stroke-width="2"/></svg></div>
-        <h3>Ваш прогресс рядом</h3>
-        <p>Весь ход обучения хранится у тебя в браузере. Можно экспортировать в файл и перенести на другое устройство.</p>
-      </article>
-    </div>
-
-    <h2 class="sec-h">Продолжить</h2>
+    <h2 class="sec-h">За инструментом</h2>
     <div class="grid g2">
       <button class="resume" data-go="course">
         <span class="resume-kicker">Курс</span>
@@ -208,9 +167,10 @@
     <div class="view-head">
       <span class="eyebrow">Библиотека песен</span>
       <h2>Песни</h2>
-      <p>От простых детских мелодий до классических пьес и саундтреков. Каждая песня — мини-курс: видеоразбор, разучивание по фразам и проверка на инструменте.</p>
+      <p>Послушай фразу, сыграй её по подсказкам и повтори без них. Начни с медленного темпа.</p>
     </div>
 
+    <div class="tools import-area"><label class="btn btn-p">Открыть свой MIDI<input id="midiFile" type="file" accept=".mid,.midi,audio/midi"></label><span id="fileStatus" role="status">Файл останется на устройстве. После перезагрузки его нужно выбрать снова.</span></div>
     <div class="song-filters" id="songFilters">
       <button class="chip-f on" data-f="all">Все</button>
       <button class="chip-f" data-f="g:games">Игры</button>
@@ -300,6 +260,9 @@
 
 <script src="lessons.js"></script>
 <script src="songs.js"></script>
+<script src="instrument.js"></script>
+<script src="midi.js"></script>
+<script src="studio.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
