@@ -859,3 +859,80 @@ footer{ border-top: 1px solid var(--line); padding: 24px 0; color: var(--muted);
 #labKeys .play{background:#ffcf77}
 .sheet-head{z-index:6}
 @media(max-width:600px){.lab{padding:10px}.labBoard{border-width:5px}}
+
+/* Sound and light */
+:root{--f-sans:Manrope,system-ui,sans-serif;--f-serif:Prata,Georgia,serif;--r:19px;--r-lg:26px}
+body{--night:#071d24;--aurora:#126b70;--light:#98f5da;--wood:#25635f;--wood-d:#1b4848;--bg:#f4f3ec;--paper:#fffef9;--line:#d8dcd3;--muted:#586762;--ink:#132829;--ink-2:#253a37;background:radial-gradient(ellipse at 86% 20%,color-mix(in srgb,var(--light) 17%,transparent),transparent 65%),var(--bg);background-attachment:fixed}
+body[data-light="1"]{--night:#2e151e;--aurora:#9a4935;--light:#ffd294;--wood:#964822;--wood-d:#743a26;--ink:#361e19;--ink-2:#43251d;--muted:#745949;--bg:#fcf1e4;--line:#ebd5c1}
+body[data-light="2"]{--night:#101535;--aurora:#424e98;--light:#c8cdff;--wood:#454e94;--wood-d:#34396d;--ink:#181c37;--muted:#555c77;--bg:#eef0fa;--line:#d6d9ee;--paper:#fcfcff}
+.hdr{background:color-mix(in srgb,var(--bg) 88%,transparent);border:0}
+#theme{border-radius:100%;font-size:23px;background:var(--ink);color:var(--light);width:34px;height:34px;cursor:pointer;line-height:1}
+.nav-b.on,.btn-p,.mod-ic{color:white;background:var(--ink)}
+.nav-b{padding:9px 12px}
+#home .wrap{max-width:1580px;width:97%}
+main{padding-top:14px}
+.studio.hero{isolation:isolate;min-height:min(81vh,850px);padding:clamp(28px,4vw,82px);grid-template-columns:35% minmax(0,1fr);background:radial-gradient(ellipse at 73% 44%,var(--aurora),transparent 49%),linear-gradient(120deg,#080e18,var(--night) 53%,#090f16);border-radius:34px;box-shadow:0 24px 60px -34px var(--night)}
+.studio.hero:before{display:none}
+.ribbon{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.studio.hero h1{font:700 clamp(46px,5.1vw,86px)/1.07 var(--f-sans);letter-spacing:-.061em}
+.studio.hero h1 em{display:block;color:var(--light);font:400 .82em/1.26 var(--f-serif);letter-spacing:-.055em}
+.studio .eyebrow,.studio .stage-head output{color:var(--light)}
+.studio .lead{line-height:1.75;color:#d0dfde}
+.studio .btn-p{background:var(--light);color:#081c22}
+.studio .btn,.nav-b,.btn,.seg-b{border-radius:30px}
+#heroStage{isolation:isolate}
+#heroStage canvas{aspect-ratio:1.62;touch-action:none;filter:drop-shadow(0 26px 15px #01081796)}
+#heroStage:before{content:'';position:absolute;inset:12% 8%;border-radius:50%;background:var(--light);opacity:calc(.12 + var(--energy,0)*.35);filter:blur(70px);pointer-events:none;z-index:-1}
+#heroStage .stage-head,#heroStage .desk{border:0;justify-content:center;gap:12px;color:#cdd}
+#heroStage .stage-head output{margin-right:auto;letter-spacing:.04em}
+.stage-head button,.desk button,.desk select{border:1px solid #ffffff3d;background:#0a141c85;color:#fff}
+.turnhint{text-align:center;font-size:.74rem;letter-spacing:.04em;color:#d1e4e6b8}
+#heroStage input{accent-color:var(--light)}
+.view-head{position:relative;overflow:hidden;padding:clamp(22px,3vw,48px);background:radial-gradient(ellipse at 93% 60%,var(--aurora),transparent 62%),var(--night);color:white;max-width:none;border-radius:26px;isolation:isolate}
+.view-head:after{content:'';position:absolute;right:4%;top:-50%;width:30%;height:220%;background:repeating-radial-gradient(closest-side,transparent 0 10px,var(--light) 11px,transparent 12px 17px);opacity:.28;transform:rotate(36deg);z-index:-1;animation:shimmer 12s ease-in-out infinite alternate}
+.view-head p{max-width:690px;color:#d4dfeb}
+.view-head .eyebrow,.view-head em{color:var(--light)}
+@keyframes shimmer{to{transform:translateX(-20%) rotate(100deg) scale(1.32)}}
+@keyframes rise{from{opacity:0;transform:perspective(900px) translateY(28px) rotateX(-8deg)}to{opacity:1;transform:none}}
+.rise,.song,.les-page,.ach,.sheet-body .module,.view.on .lesson{animation:rise .52s cubic-bezier(.15,.83,.26,1) backwards}
+.song:nth-child(3n+2),.lesson:nth-child(3n+2){animation-delay:.06s}
+.song:nth-child(3n+3),.lesson:nth-child(3n+3){animation-delay:.12s}
+button,.song,.lesson,.ach{transition:background .22s,box-shadow .3s,transform .28s,color .2s}
+button:not(.pk-w,.pk-b,.hk-w,.hk-b):enabled:hover,.ach:hover,.song:hover{transform:translateY(-3px);box-shadow:0 12px 26px -15px var(--wood)}
+button:enabled:active{scale:.98}
+.song,.lab,.module,.ach,.sheet,.resume{border:1px solid var(--line);box-shadow:0 12px 24px -21px var(--wood);border-radius:21px}
+.song .cover{position:relative;overflow:hidden;color:white;border:1px solid #ffffff26;box-shadow:inset 0 1px 5px #fff3,0 6px 12px #1122}
+.cover:before{content:'';position:absolute;inset:-40%;background:repeating-radial-gradient(circle at 75% 30%,transparent 0 3px,#fff3 4px,transparent 5px 8px);transition:transform 1s}
+.song:hover .cover:before{transform:rotate(80deg)}
+#soundPicker{margin:0 0 14px}
+.tools select{color:var(--ink);background:var(--paper)}
+.tools button[aria-pressed=true]{color:white;background:var(--wood)}
+.progressHint{background:var(--bg);border-left:3px solid var(--wood);padding:14px;margin:12px 0}
+.piano-shell,.labBoard{border-color:#182529;background:linear-gradient(145deg,#334248,#0d1319);box-shadow:0 16px 21px -12px #17262899,inset 0 2px #ffffff38}
+.piano-keys-big{border-top:3px solid #67e9d2;box-shadow:0 -4px 14px -5px #63e3e1}
+.piano-keys-big button.guide:before{content:'';position:absolute;bottom:32%;left:40%;width:20%;aspect-ratio:1;background:#e68938;border-radius:50%;box-shadow:0 0 14px #ffa751}
+.piano-keys-big button:is(.play,.hit,.ok){background:linear-gradient(#89caea,#87ffe9)!important;color:#173437!important;box-shadow:0 0 19px #61fcd7,inset 0 -3px #1625254a}
+.roll span{box-shadow:inset 1px 1px #fff8,0 0 14px #ffcf793b}
+.roll span.bass{box-shadow:inset 1px 1px #fff8,0 0 15px #7bb6ff59}
+@media(max-width:1100px){.hdr-in{flex-wrap:wrap}.nav-b{font-size:12px;padding:8px}.studio.hero h1{font-size:45px}}
+@media(max-width:980px){.studio.hero{grid-template-columns:1fr;min-height:0}.studio.hero h1 em{display:inline}.studio.hero h1{font-size:clamp(33px,6vw,54px)}.studio .lead{max-width:620px}.studio.hero{padding:24px}.studio .hero-text{order:-2}#heroStage canvas{max-height:54vh}.studio .cta{margin-bottom:20px}}
+@media(max-width:620px){#home .wrap{padding:0 4px}.studio.hero{padding:21px 14px;border-radius:22px}.studio.hero .lead{font-size:13px}.studio .eyebrow{font-size:10px}.studio.hero h1{margin-top:5px}.studio .btn{font-size:12px;padding:11px}.hdr-in{gap:4px}#heroStage .desk{gap:6px}.turnhint{font-size:10px}.chip-lvl{display:none}.stage-head button{font-size:11px}.view-head:after{opacity:.13}.hdr-stats{gap:4px}}
+@media(prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+#soundPicker{display:flex;flex-wrap:wrap;gap:6px}
+#chordKeys .pk-w{position:relative;margin:0}
+#chordKeys .pk-b{width:4.3%;height:57%}
+#chordKeys{min-width:450px}
+.labBoard:has(#chordKeys){max-width:970px}
+.lab .staff .lit{fill:var(--amber);filter:drop-shadow(0 0 4px #edba58)}
+.roll span{overflow:hidden;white-space:nowrap;display:grid;place-items:center;line-height:1;font-size:10px}
+#songGrid .song-top{position:relative;isolation:isolate;border-radius:14px;overflow:hidden;padding:13px;background:var(--art);height:94px}
+#songGrid .song-top .cover{background:transparent!important;box-shadow:none;border:0;align-self:end;font-size:28px;width:32px;height:32px}
+#songGrid .song-top .cover:before{display:none}
+.song-top svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;transition:transform .65s}
+.song:hover svg{transform:scale(1.13) translateY(-2px)}
+.song-top .diff{box-shadow:0 2px 6px #0002}
+#songGrid .song{transform-style:preserve-3d}
+#songGrid .song:hover{transform:perspective(1000px) translateY(-5px) rotateX(3deg)}
+.roll .splash{position:absolute;bottom:0;width:36px;height:48px;transform:translateX(-50%);background:radial-gradient(ellipse at bottom,#efffff,#5cf8c377,transparent 71%);animation:spark .28s ease-out both}
+@keyframes spark{to{opacity:0;transform:translateX(-50%) scale(1.6) translateY(-14px)}}
+@media(max-width:600px){#chordKeys{min-width:330px;height:144px}#chordKeys button{padding-inline:0;font-size:9px}.labBoard:has(#chordKeys){overflow:auto}.studio.hero h1 em{display:block}.studio.hero h1 em:before{content:none}}

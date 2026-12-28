@@ -32,7 +32,7 @@ function pianoCoach({sheet,item,stages,saveProgress,progress,render,play,light,l
   function loadStage(){
     const st=stage();
     const raw=coachEvents(st,hand,item.score);
-    if(!raw.length){hand='both';return loadStage()}
+    if(!raw.length&&hand!=='both'){hand='both';loadStage();status('В этой партии пауза · включены обе руки');return}
     const times=st[3]||st[2].map((_,i)=>i);
     const allBars=st[4]||times.map(()=>1);
     const first=allBars.indexOf(barStart);
@@ -44,7 +44,7 @@ function pianoCoach({sheet,item,stages,saveProgress,progress,render,play,light,l
     fromBeat=times[first]||0;
     end=(times[last+1]??st[6]??((times.at(-1)||0)+1))-fromBeat;
     events=raw.filter(e=>e.beat>=fromBeat && e.beat<end+fromBeat).map(e=>({...e,beat:e.beat-fromBeat}));
-    if(!events.length && hand!=='both'){hand='both';return loadStage()}
+    if(!events.length&&hand!=='both'){hand='both';loadStage();status('В этой партии пауза · включены обе руки');return}
     if($('#hand'))$('#hand').value=hand;
     const pitches=events.flatMap(e=>e.notes.map(n=>n.m));
     from=Math.max(0,Math.floor(Math.min(...pitches)/12)*12);to=Math.min(131,Math.floor(Math.max(...pitches)/12)*12+11);
@@ -162,6 +162,7 @@ function pianoCoach({sheet,item,stages,saveProgress,progress,render,play,light,l
     const timed=stream==='time';
     stop();done=true;$('#startTime').textContent='Сыграть снова';
     const score=Math.round(100*hits/Math.max(1,hits+miss+wrong));
+    if(timed&&item.score&&hand==='both'&&part===stages.length-1&&fromBeat===0&&end===stage()[6])progress.concert=Math.max(progress.concert||0,score);
     progress.best[stamp()]=Math.max(progress.best[stamp()]||0,score);
     if(score===100&&mode==='blind'&&hand==='both'&&fromBeat===0&&end===(stage()[6]??end)){
       progress.passed[part+'-both']=true;
@@ -221,6 +222,10 @@ function pianoCoach({sheet,item,stages,saveProgress,progress,render,play,light,l
     if(combo.size===event.notes.length){idx++;combo.clear()}
     if(idx===events.length&&!timing){finish();return}
     paint(position,true);
+    if(coords[m]&&mode!=='blind'){
+      const effect=document.createElement('i');effect.className='splash';effect.style.left=coords[m].x+'px';
+      $('.roll').append(effect);setTimeout(()=>effect.remove(),300);
+    }
   }
   mount();
   const observer=new ResizeObserver(()=>{if(!done&&sheet.isConnected&&$('#songKeys')){measure();paint(position,true)}});

@@ -3,6 +3,7 @@ global.window=global;global.addEventListener=()=>{};
 global.document={addEventListener,querySelector:()=>null,getElementById:()=>null,createElement:()=>({dataset:{},style:{},setAttribute(){},addEventListener(k,f){this[k]=f}})};
 global.requestAnimationFrame=()=>{};
 require(process.cwd()+'/lessons.js')
+require(process.cwd()+'/academy.js')
 eval(fs.readFileSync('app.js','utf8').replace('window.PL=',`
 let tones=[];
 let param={setValueAtTime(){},exponentialRampToValueAtTime(){}};
@@ -41,3 +42,13 @@ for(const t of [0,450,1800,2300]){now=t;lessonInput(60)}assert(!S.lessonChecks[1
 for(const t of [3000,3800,4600,5400]){now=t;lessonInput(60)}assert(S.lessonChecks[15].checks[0]);
 console.log(lessons().length,'lessons checked');
 window.PL=`))
+assert.equal(LESSONS.length,50);
+LESSONS.forEach((l,i)=>{
+ assert.equal(l.id,i+1);
+ assert(l.pages.some(x=>x.workshop),l.title);
+ for(const pg of l.pages)if(pg.workshop){
+  const [,ns,,opts,index]=pg.workshop;
+  assert(opts[index]&&ns.length);
+  for(const m of ns)assert(Number.isInteger(m)&&m>=48&&m<=83,l.title);
+ }
+});

@@ -6,7 +6,7 @@
 <title>Piano Learning — курс игры на синтезаторе и фортепиано</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Prata&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -39,10 +39,11 @@
       <button class="nav-b" data-view="course">Курс</button>
       <button class="nav-b" data-view="practice">Практика</button>
       <button class="nav-b" data-view="songs">Песни</button>
+      <button class="nav-b" data-view="harmony">Аккорды</button>
       <button class="nav-b" data-view="achievements">Достижения</button>
     </nav>
 
-    <div class="hdr-stats">
+    <div class="hdr-stats"><button id="theme" title="Сменить тему" aria-label="Сменить тему">◐</button>
       <button class="chip chip-fire" id="fireChip" title="Серия дней">
         <svg viewBox="0 0 20 20" width="15" height="15"><path d="M10 2c1 3-1 4-1 6 0-1-2-2-3-1 0 3 1 5 4 5 4 0 6-3 6-6 0-3-3-3-3-5 0 2-3 2-3 1z" fill="#d97a2b"/></svg>
         <span id="streak">0</span>
@@ -68,20 +69,20 @@
     <div class="hero studio">
       <div class="hero-text">
         <span class="eyebrow">Школа клавишных</span>
-        <h1>Сыграй свою<br><em>первую песню</em></h1>
-        <p class="lead">Начни с пары нот. Сыграй на экране или включи микрофон в уроке и занимайся за своим инструментом.</p>
+        <h1>Музыка<br><em>в твоих руках</em></h1>
+        <p class="lead">Находи ноты, подбирай аккорды и разучивай любимые мелодии. Играй здесь или за своим пианино.</p>
         <div class="cta">
           <button class="btn btn-p" data-go="course">Начать курс &nbsp; →</button>
           <button class="btn btn-g" data-go="songs">Выбрать песню</button>
         </div>
       </div>
       <div id="heroStage" class="hero-visual">
-        <div class="stage-head"><b>PL <i>—</i> 24</b><output id="displayNote">Сыграй ноту</output><button id="spin" aria-pressed="false">Вращать</button><button id="angle" aria-pressed="false">Вид сверху</button></div>
+        <div class="stage-head"><output id="displayNote">Коснись клавиши</output><button id="spin" aria-pressed="false">Вращать</button><button id="angle" aria-pressed="false">Вид сверху</button></div>
         <canvas aria-hidden="true"></canvas>
-        <label class="orbit">Ракурс <input aria-label="Ракурс синтезатора" id="orbit" type="range" min="-180" max="180" value="-11"></label>
+        <div class="turnhint">Потяни за корпус для поворота · кнопки на панели меняют звук</div>
         <div id="heroKeys" aria-label="Синтезатор"></div>
         <div class="desk"><button id="heroPlay">▶ &nbsp; Пример</button>
-          <label>Тембр <select id="voice"><option>Пианино</option><option>Родес</option><option>Орган</option></select></label>
+          <label>Тембр <select id="voice"><option>Пианино</option><option>Родес</option><option>Орган</option><option>Мягкий рояль</option><option>Кристалл</option></select></label>
           <label>Громкость <input id="gain" aria-label="Громкость" type="range" min="0" max="100" value="70"></label>
         </div>
       </div>
@@ -123,7 +124,7 @@
       <p>Играй на экранной клавиатуре мышью, клавишами компьютера или на своём инструменте — сайт слышит микрофон и определяет сыгранные ноты.</p>
     </div>
 
-    <div class="prac-toolbar">
+    <div class="tools" id="soundPicker"></div><div class="prac-toolbar">
       <div class="seg" id="modeSeg">
         <button class="seg-b on" data-mode="free">Свободная игра</button>
         <button class="seg-b" data-mode="note">Угадай ноту</button>
@@ -162,6 +163,8 @@
   </div>
 </section>
 
+<section class="view" id="harmony"><div class="wrap"><div class="view-head"><span class="eyebrow">Справочник</span><h2>Как звучит аккорд</h2><p>Выбери основной тон и окраску. Послушай звуки по одному, затем собери их на клавиатуре.</p></div>
+<div class="lab"><div class="tools"><select aria-label="Основной тон" id="rootNote"></select><select id="quality" aria-label="Вид аккорда"></select><button id="strum">Вместе</button><button id="broken">По одному</button></div><h3 id="formula"></h3><div class="labBoard"><div class="piano-keys-big" id="chordKeys"></div></div><p id="chordReport" role="status"></p></div></div></section>
 <!-- ============== SONGS ============== -->
 <section class="view" id="songs">
   <div class="wrap">
@@ -175,7 +178,7 @@
     <div class="song-filters" id="songFilters">
       <button class="chip-f on" data-f="all">Все</button>
       <button class="chip-f" data-f="g:games">Игры</button>
-      <button class="chip-f" data-f="g:anime">Аниме</button>
+      <button class="chip-f" data-f="g:jazz">Джаз и блюз</button><button class="chip-f" data-f="g:ambient">Эмбиент</button><button class="chip-f" data-f="g:anime">Аниме</button>
       <button class="chip-f" data-f="g:films">Фильмы</button>
       <button class="chip-f" data-f="g:pop">Поп</button>
       <button class="chip-f" data-f="g:dance">Танцы</button>
@@ -261,10 +264,12 @@
 </footer>
 
 <script src="lessons.js"></script>
+<script src="academy.js"></script>
 <script src="songs.js"></script>
 <script src="instrument.js"></script>
 <script src="midi.js"></script>
 <script src="repertoire.js"></script>
+<script src="album.js"></script>
 <!-- private scores -->
 <script src="studio.js"></script>
 <script src="app.js"></script>
