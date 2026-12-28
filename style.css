@@ -794,3 +794,68 @@ footer{ border-top: 1px solid var(--line); padding: 24px 0; color: var(--muted);
 .coach-scroll .roll{background-size:auto,calc(100% * 21 / var(--count,21)) 100%}
 .coach-scroll .pk-b.nextKey:after{bottom:26px}
 .studio .stage-head,.studio .desk{width:100%}
+/* Camera and transport */
+#heroStage canvas{cursor:grab;touch-action:pan-y}
+#heroStage canvas:active{cursor:grabbing}
+#heroStage .orbit{display:flex;justify-content:center;align-items:center;gap:12px;padding:3px 0 11px;color:#d9cebb;font-size:12px;position:relative;z-index:4}
+#orbit{width:45%;height:4px;accent-color:#edc783;cursor:ew-resize}
+.stage-head button[aria-pressed=true]{color:#1f2722;background:#a6e2d4}
+.studio.hero{background:radial-gradient(ellipse at 74% 44%,#41483c,#23251f 43%,#151613 81%)}
+.hero-text{animation:arrive .65s ease-out both}
+@keyframes arrive{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#songSheet{max-width:1180px}
+.coach .tools{align-items:center}
+.tools [hidden]{display:none!important}
+.coach .tools label{font-size:.87rem}
+.coach .tip,.coach .explain{line-height:1.55;color:#5e5342}
+.coach .explain{font-size:.89rem}
+.coach .credit{font-size:.78rem;margin-top:8px}
+.coach .readout{border-bottom:1px solid #495246;background:#17241f}
+.coach .readout strong{font-size:1rem}
+.coach-scroll{background:#121c19;position:relative;scrollbar-color:#b59762 #242b26}
+.coach-scroll .roll,.coach-scroll .piano-keys-big{min-width:calc(var(--count,21)*24px)}
+.coach-scroll .roll{height:clamp(155px,24vh,255px);background:repeating-linear-gradient(#e4fff313 0 1px,transparent 1px 25%),repeating-linear-gradient(90deg,#d9eee611 0 1px,transparent 1px calc(100% / var(--count,21))),linear-gradient(#121b18,#25342c);border-bottom:3px solid #f8d398;box-shadow:inset 0 -12px 30px #fbbd5812}
+.roll span{position:absolute;bottom:1px;width:min(42px,calc(92% / var(--count,21)));translate:-50% 0;margin:0;background:linear-gradient(180deg,#cb8c37,#ffde98);box-shadow:inset 0 1px #fff7,0 0 12px #ecb86633;border-radius:6px;display:grid;align-content:end;justify-content:center;padding-bottom:1px;font:600 clamp(8px,.86vw,12px)/1.1 sans-serif;overflow:hidden;will-change:transform}
+.roll span.bass{background:linear-gradient(#448da5,#a5ebed);box-shadow:inset 0 1px #fff6,0 0 14px #87dde84d}
+.roll .now{box-shadow:inset 0 0 0 2px #fff,0 0 16px #f7c471}
+.coach .track{width:100%;height:5px;border:none;accent-color:#70825f;margin-top:10px}
+.coach .tools #startTime{background:#96531e;color:white}
+.coach .rangePick{margin:0!important;font-size:14px}
+.coach .rangePick summary{padding:5px!important}
+.coach .tools .result{color:#54462f;font-variant-numeric:tabular-nums}
+#songGrid .song{border-radius:16px;box-shadow:0 6px 21px #43281008;transition:box-shadow .3s,transform .3s}
+#songGrid .song:hover{transform:translateY(-5px);box-shadow:0 14px 30px #43281019}
+#songGrid .cover{color:#ffe7b6;border-radius:50%;box-shadow:inset 0 0 0 4px #ffffff18}
+.piano-shell{background:linear-gradient(90deg,#673d25 0,#bb8851 1.2%,#262624 1.4%,#121513 98.6%,#92522e 98.8%,#643720 100%);box-shadow:0 8px #2c2018,0 14px 20px #2f1e1230}
+.piano-top{height:27px;border-top:1px solid #a68a60;border-bottom:1px solid #68583d;background:repeating-linear-gradient(90deg,#292a28 0 2px,#111 2px 4px)}
+.piano-keys-big{border-top:4px solid #77352b;isolation:isolate}
+.piano-keys-big .pk-w{border-radius:0 0 5px 5px;box-shadow:inset 0 -7px 0 #857c694f,inset 0 8px 15px #16100022;border-color:#938877;color:#584d41}
+.piano-keys-big .pk-w:not(.hit,.play,.ok,.bad,.ctrl-sel){background:linear-gradient(#dad5cb,#f3f1e8 26%,#fffdf7 85%,#ede7d9)}
+.piano-keys-big .pk-b{box-shadow:inset 1px 0 #ffffff35,inset -2px -7px #0009,2px 6px 6px #100f0e70;border-radius:0 0 4px 4px;color:#ecd5ab}
+.piano-keys-big .pk-b:not(.hit,.play,.ok,.bad,.ctrl-sel){background:linear-gradient(95deg,#171715,#454544 20%,#2b2b29 82%,#141414)}
+.piano-keys-big .lbl-off{color:transparent}
+.coach-scroll .pk-b{width:min(28px,calc(61% / var(--count,21)));font-size:8px;padding:0 0 8px;overflow:hidden}
+.coach-scroll .pk-w{font-size:10px}
+.coach-scroll #songKeys .pk-b{height:56%}
+.coach-scroll #songKeys button.play{background:linear-gradient(#f7c97f,#e89f42)}
+@media(max-width:680px){
+  .stage-head{flex-wrap:wrap}.stage-head button{font-size:11px;padding:6px}.stage-head output{font-size:11px}
+  .coach .tools{gap:4px!important}.coach .readout{flex-wrap:wrap;gap:6px}
+  .coach-scroll .roll,.coach-scroll .piano-keys-big{min-width:calc(var(--count,21)*25px)}
+  .coach-scroll #songKeys{height:118px}.coach-scroll .roll{height:142px}
+  .coach .rangePick summary{padding:0!important}.coach .tip{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.view,.hero-text,.sheet,.modal.on{animation:none!important}.song,.btn{transition:none!important}}
+.lab{margin-top:20px;padding:18px;border:1px solid #dcd0b8;background:#f6efdf;border-radius:16px}
+.lab .tools{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:12px 0}
+.lab .staff{display:block;width:min(100%,360px);margin:8px auto}
+.lab .labResult,.lab .reason{color:#375337;font-size:14px}
+.lab .reason:empty{display:none}
+.labBoard{border:10px solid #292825;border-top-width:17px;border-radius:10px;overflow-x:auto;box-shadow:0 6px 12px #31211124;margin:14px 0 22px}
+#labKeys{height:122px;min-width:420px}
+#labKeys .pk-w{min-width:0;margin:0;padding:0 0 10px}
+#labKeys .pk-b{width:4.3%;height:57%}
+#labKeys.anonymous button{color:transparent}
+#labKeys .play{background:#ffcf77}
+.sheet-head{z-index:6}
+@media(max-width:600px){.lab{padding:10px}.labBoard{border-width:5px}}

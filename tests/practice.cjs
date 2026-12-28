@@ -13,7 +13,7 @@ heroPiano=()=>renderPiano(ui.hero,60,83,true,true);heroPiano();
 assert.equal(keys.length,24);
 for(let k of keys){
  tones=[];k.pointerdown({button:0,preventDefault(){}});
- assert.equal(tones.length,5);assert.equal(tones[0],freq(+k.dataset.midi));
+ assert.equal(tones.length,8);assert.equal(tones[0],freq(+k.dataset.midi));
 }
 console.log('24 keys including',keys.slice(-3).map(k=>k.dataset.midi));
 for(const sr of [44100,48000]){

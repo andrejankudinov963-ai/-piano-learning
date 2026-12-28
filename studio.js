@@ -1,141 +1,229 @@
-// Adaptation of bars 1–8, Mozart K.265, Breitkopf & Härtel 1878, series XXI no.6.
-// Simplified cadence (no ornament). Original right-hand register.
-(()=>{
-  const right=[60,60,67,67,69,69,67,null,65,65,64,64,62,62,60,null];
-  const left=[48,60,64,60,65,60,64,60,62,57,60,55,53,55,48,null];
-  const section=(a,b)=>right.slice(a,b).map((r,i)=>[left[a+i],r==null?null:r+12]);
-  const stages=[
-    ['Начало · такты 1–2','Найди До5, на октаву выше среднего до. Сыграй его дважды и перенеси мизинец на соль.',section(0,4)],
-    ['Ответ · такты 3–4','Сдвинь кисть на одну клавишу вправо. На четвёртой доле у правой руки остаётся звучать соль.',section(4,8)],
-    ['Спуск · такты 5–8','Правая рука идёт вниз парами. В конце выдержи до два счёта.',section(8,16)],
-    ['Восемь тактов','Соедини три отрывка. Проверь, получается ли перейти к фа без остановки.',section(0,16)]
-  ];
-  const piece={id:'pl-k265-8',title:'Моцарт · Маленькая звезда',artist:'Тема K. 265 · первые 8 тактов',icon:'✦',color:'#223b35',genre:'classic',difficulty:2,key:'C',tempo:72,
-    study:stages,source:'https://vmirror.imslp.org/files/imglnks/usimg/b/b3/IMSLP56885-PMLP55775-Mozart_Werke_Breitkopf_Serie_21_KV265.pdf#page=1'};
-  window.SONGS=[piece,...(window.SONGS||[]).filter(s=>s.id!==piece.id)];
-})();
+window.SONGS=[...window.studies,...(window.SONGS||[]).filter(s=>!window.studies.some(t=>s.id===t.id || (s.title?.includes('Stardew Valley Overture')&&t.id==='stoh-68-v1')))];
 
+function coachEvents(stage,hand,score){
+  return stage[2].map((pair,i)=>{
+    const notes=[];
+    pair.forEach((value,j)=>{
+      if(score && hand!=='both' && (hand==='left')!==(j===0))return;
+      [].concat(value).forEach((m,k)=>{
+        if(m==null||notes.some(n=>n.m===m))return;
+        const length=stage[5]?.[i]?.[j]?.[k]??Math.min(1,(stage[3]?.[i+1]??i+1)-(stage[3]?.[i]??i));
+        notes.push({m,length:Math.max(.12,length),left:score&&j===0});
+      });
+    });
+    return {beat:stage[3]?.[i]??i,bar:stage[4]?.[i]??1,notes};
+  }).filter(e=>e.notes.length);
+}
 function pianoCoach({sheet,item,stages,saveProgress,progress,render,play,light,label,microphone,bindMic,close,complete}){
-  let part=Math.max(0,Math.min(progress.part||0,stages.length-1)),hand=item.study?'right':'both',index=0,mode='guide',speed=75;
-  let timer=0,misses=0,combo=new Set(),startTime=0,playing=false,done=false,loop=false;
-  const $=selector=>sheet.querySelector(selector);
-  const eventList=()=>stages[part][2].map((pair,beat)=>({
-    beat:stages[part][3]?.[beat]??beat,notes:pair.filter((n,j)=>n!=null && (hand==='both'||(hand==='left'?j===0:j===1))),
-    bass:item.study && hand!=='right'?pair[0]:null
-  })).filter(e=>e.notes.length);
-  const unit=()=>60000/(Number(item.tempo)||80)*100/speed;
-  const id=()=>part+'-'+hand;
-  const stop=()=>{clearTimeout(timer);playing=false};
-  function reset(){
-    stop(); index=0;misses=0;combo.clear();done=false;startTime=0;
+  let part=Math.max(0,Math.min(progress.part||0,stages.length-1)),hand=item.score&&stages[part][2][0][1].length?'right':'both',speed=75;
+  let mode='learn',loop=false,frame=0,repeatTimer=0,stream='',paused=false,epoch=0,position=0;
+  let events=[],idx=0,hits=0,miss=0,wrong=0,early=0,late=0,done=false,combo=new Set(),end=0,barStart=1,barEnd=1,fromBeat=0;
+  let drawnAt=0,coords={},bars=[],lastKey=-1,lastStatus='',lastBeat=-1,from=0,to=0;
+  const $=s=>sheet.querySelector(s),stage=()=>stages[part];
+  const unit=()=>60000/Math.max(20,Math.min(260,Number(item.tempo)||80))*100/speed;
+  const stamp=()=>part+'-'+hand+'-'+mode+'-'+barStart+'-'+barEnd;
+  const windowMs=()=>Math.min(200,unit()*.22);
+  function stop(){
+    cancelAnimationFrame(frame);clearTimeout(repeatTimer);stream='';paused=false;
+  }
+  function status(msg){
+    if(lastStatus!==msg){$('.cue').textContent=msg;lastStatus=msg}
+  }
+  function loadStage(){
+    const st=stage();
+    const raw=coachEvents(st,hand,item.score);
+    if(!raw.length){hand='both';return loadStage()}
+    const times=st[3]||st[2].map((_,i)=>i);
+    const allBars=st[4]||times.map(()=>1);
+    const first=allBars.indexOf(barStart);
+    let last=allBars.length-1;
+    if(st[4] && (barStart!==Math.min(...allBars)||barEnd!==Math.max(...allBars))){
+      last=first;
+      while(last+1<allBars.length && allBars[last+1]>=barStart && allBars[last+1]<=barEnd)last++;
+    }
+    fromBeat=times[first]||0;
+    end=(times[last+1]??st[6]??((times.at(-1)||0)+1))-fromBeat;
+    events=raw.filter(e=>e.beat>=fromBeat && e.beat<end+fromBeat).map(e=>({...e,beat:e.beat-fromBeat}));
+    if(!events.length && hand!=='both'){hand='both';return loadStage()}
+    if($('#hand'))$('#hand').value=hand;
+    const pitches=events.flatMap(e=>e.notes.map(n=>n.m));
+    from=Math.max(0,Math.floor(Math.min(...pitches)/12)*12);to=Math.min(131,Math.floor(Math.max(...pitches)/12)*12+11);
+    if(to-from<23){if(from>=60)from-=12;else to+=12}
+    const count=(to-from+1)/12*7;
+    $('.coach-scroll').style.setProperty('--count',count);
+    render($('#songKeys'),from,to,false,true);
+    reset();
+  }
+  function measure(){
+    const board=$('#songKeys'),r=board.getBoundingClientRect();
+    coords={};
+    board.querySelectorAll('button').forEach(k=>{
+      const a=k.getBoundingClientRect();
+      coords[k.dataset.midi]={x:(a.left-r.left+a.width/2)*board.offsetWidth/(r.width||1),k};
+    });
   }
   function mount(){
-    reset();
-    const [title,tip]=stages[part];
-    sheet.innerHTML=`<div class="sheet-head"><div><div class="sheet-kicker">Разбор · ${part+1} из ${stages.length}</div><h2></h2></div><button class="close-x" aria-label="Закрыть">✕</button></div>
+    stop();lastStatus='';
+    const st=stage(),nums=st[4]||[1];barStart=Math.min(...nums);barEnd=Math.max(...nums);
+    sheet.innerHTML=`<div class="sheet-head"><div><div class="sheet-kicker">Студия · <span class="by"></span></div><h2></h2></div><button class="close-x" aria-label="Закрыть">✕</button></div>
     <div class="sheet-body coach">
-      <div class="tools"><select aria-label="Фраза" id="sections"></select>
-      ${item.study?'<select id="hand" aria-label="Партия"><option value="right">Правая рука</option><option value="left">Левая рука</option><option value="both">Обе руки</option></select>':''}
-      <select aria-label="Скорость" id="speed"><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></div>
+      <div class="tools"><select aria-label="Раздел" id="sections"></select>
+      ${item.score?'<select id="hand" aria-label="Партия"><option value="right">Правая рука</option><option value="left">Левая рука</option><option value="both">Обе руки</option></select>':''}
+      <label>Темп <select aria-label="Скорость" id="speed"><option value="35">35%</option><option value="50">50%</option><option value="75">75%</option><option value="90">90%</option><option value="100">100%</option></select></label>
+      <button id="whole">Целиком</button>
+      ${item.score?'<details class="rangePick"><summary>Выбрать такты</summary><label>От <select id="lo"></select></label> <label>до <select id="hi"></select></label></details>':''}</div>
       <p class="tip"></p>
-      <div class="tools"><button id="listenDemo">▶ Послушать</button><button id="guide">С подсказками</button><button id="blind">По памяти</button><button id="repeat" aria-pressed="false">↻ Повтор</button>
+      <div class="tools modes"><button id="listenDemo">▶ Пример</button><button data-mode="learn">По шагам</button><button data-mode="time">В ритме</button><button data-mode="blind">По памяти</button><button id="repeat" aria-pressed="false">↻ Повтор</button>
       <button data-mic>${microphone()?'Выключить микрофон':'Включить микрофон'}</button><span data-listening></span></div>
-      <div class="readout"><strong role="status"></strong><small></small></div>
+      <div class="readout"><strong role="status" class="cue"></strong><small></small></div>
       <div class="coach-scroll"><div class="roll"></div><div class="piano-keys-big" id="songKeys"></div></div>
-      <div class="tools"><button id="retry">Сначала</button><button id="nextSection"></button><span class="result"></span></div>
-      ${item.source?'<p class="credit">Учебная версия · без украшения в конце и знака повтора. <a target="_blank" rel="noopener">Ноты издания 1878 года ↗</a></p>':''}
-    </div>`;
+      <progress class="track" max="1" value="0"></progress>
+      <div class="tools"><button id="startTime">Начать</button><button id="retry">Сначала</button><button id="nextSection">Дальше →</button><span class="result"></span></div>
+      <p class="explain"></p><p class="credit"></p></div>`;
+    $('.by').textContent=item.artist||'Мой MIDI';
     $('.sheet-head h2').textContent=item.title;
-    if(item.source)$('.credit a').href=item.source;
-    $('.tip').textContent=hand==='left'?'Начни с нижней ноты синего цвета. Сначала выучи бас отдельно, сохраняя ровный счёт.':hand==='both'&&item.study?'Синий — левая рука, золотой — правая. Бери обе ноты вместе. На экране можно нажимать по очереди.':tip;
-    stages.forEach(([name],i)=>$('#sections').add(new Option((progress.best[i+'-'+hand]!=null?'✓ ':'')+name,i)));
-    $('#sections').value=part;
-    $('#sections').onchange=e=>{part=Number(e.target.value);progress.part=part;saveProgress();mount()};
-    if($('#hand')){$('#hand').value=hand;$('#hand').onchange=e=>{hand=e.target.value;mount()}}
-    $('#speed').value=speed;
-    $('#speed').onchange=e=>{speed=+e.target.value;reset();show()};
+    $('.tip').textContent=st[1]||'Начни с медленного темпа.';
+    $('.credit').textContent=item.credit||'В этом режиме проверяется момент нажатия. Педаль и длина удержания не оцениваются.';
+    if(item.source){
+      const a=document.createElement('a');a.textContent=' Источник ↗';a.href=item.source;a.target='_blank';a.rel='noopener';$('.credit').append(a);
+    }
+    const change=i=>{progress.part=part=i;saveProgress();mount()};
+    stages.forEach((s,i)=>$('#sections').add(new Option(s[0],i)));
+    $('#sections').value=part;$('#sections').onchange=e=>change(+e.target.value);
+    $('#whole').hidden=!item.score&&!item.local;$('#whole').onclick=()=>change(stages.length-1);
+    if(item.score){
+      $('#hand').value=hand;$('#hand').onchange=e=>{hand=e.target.value;loadStage()};
+      for(let n=barStart;n<=barEnd;n++)for(const id of ['#lo','#hi'])$(id).add(new Option(n,n));
+      $('#hi').value=barEnd;
+      $('#lo').onchange=()=>{barStart=+$('#lo').value;barEnd=Math.max(barStart,barEnd);$('#hi').value=barEnd;loadStage()};
+      $('#hi').onchange=()=>{barEnd=+$('#hi').value;barStart=Math.min(barEnd,barStart);$('#lo').value=barStart;loadStage()};
+    }
+    $('#nextSection').textContent=part+1<stages.length?'Следующий раздел →':'К песням';
+    $('#nextSection').onclick=()=>part+1<stages.length?change(part+1):close();
+    $('#speed').value=speed;$('#speed').onchange=e=>{speed=+e.target.value;reset()};
     $('.close-x').onclick=close;
-    $('#guide').onclick=()=>{mode='guide';reset();show()};
-    $('#blind').onclick=()=>{mode='blind';reset();show()};
+    sheet.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;reset()});
     $('#repeat').setAttribute('aria-pressed',loop);
     $('#repeat').onclick=e=>{loop=!loop;e.target.setAttribute('aria-pressed',loop)};
-    $('#retry').onclick=()=>{reset();show()};
-    $('#listenDemo').onclick=()=>{if(playing){reset();show()}else demo()};
-    $('#nextSection').onclick=()=>{
-      if(part<stages.length-1){progress.part=++part;saveProgress();mount()}
-      else if(item.study && hand!=='both'){hand=hand==='right'?'left':'both';part=0;mount()}
-      else close();
+    $('#retry').onclick=()=>reset();
+    $('#listenDemo').onclick=()=>stream==='demo'?reset():begin('demo');
+    $('#startTime').onclick=()=>{
+      if(!stream)return begin('time');
+      if(paused){epoch=performance.now()-position*unit();paused=false;tick()}
+      else {paused=true;cancelAnimationFrame(frame);status('Пауза')}
+      $('#startTime').textContent=paused?'Продолжить':'Пауза';
     };
-    bindMic(sheet);
-    const values=eventList().flatMap(e=>e.notes);
-    const first=Math.min(48,Math.floor(Math.min(...values)/12)*12);
-    const last=Math.max(83,Math.floor(Math.max(...values)/12)*12+11);
-    const size=(last-first+1)/12*7;
-    $('.coach-scroll').style.setProperty('--count',size);
-    render($('#songKeys'),first,last,false,true);
-    sheet.scrollTop=0;show();
+    bindMic(sheet);sheet.scrollTop=0;loadStage();
   }
-  function show(message){
-    const events=eventList(),current=events[index],blind=mode==='blind'&&!playing;
-    $('#guide').setAttribute('aria-pressed',mode==='guide');
-    $('#blind').setAttribute('aria-pressed',mode==='blind');
-    $('#listenDemo').textContent=playing?'■ Стоп':'▶ Послушать';
-    $('#nextSection').textContent=part<stages.length-1?'Следующая фраза →':hand==='right'?'К левой руке →':hand==='left'?'Соединить руки →':'К песням';
-    $('.readout small').textContent=Math.min(index+1,events.length)+' / '+events.length+' · '+Math.round(60000/unit())+' уд/мин';
-    $('.readout strong').textContent=message||(playing?'Слушай':blind?'Сыграй по памяти':'Сыграй '+(current?.notes||[]).filter(n=>!combo.has(n)).map(label).join(' + '));
-    $('.result').textContent=progress.best[id()]!=null?'Лучшая точность · '+progress.best[id()]+'%':'';
-    const roll=$('.roll'),board=$('#songKeys');roll.replaceChildren();
-    board.querySelectorAll('.nextKey').forEach(k=>k.classList.remove('nextKey'));
-    if(!current||blind)return;
-    for(const ev of events.slice(index,index+5)){
-      for(const n of ev.notes){
-        const key=board.querySelector('[data-midi="'+n+'"]');
-        if(!key)continue;
-        if(ev===current&&!combo.has(n))key.classList.add('nextKey');
-        const bar=document.createElement('span');
-        bar.textContent=label(n);bar.className=n===ev.bass?'bass':'';
-        const x=key.getBoundingClientRect().left-board.getBoundingClientRect().left+key.offsetWidth/2;
-        bar.style.left=x+'px';bar.style.bottom=4+(ev.beat-current.beat)*30+'px';
-        if(ev===current){bar.classList.add('now');if(combo.has(n))bar.style.opacity=.3}
-        if(playing && !matchMedia('(prefers-reduced-motion: reduce)').matches)bar.animate([{transform:'translateY(0)'},{transform:'translateY(30px)'}],{duration:unit(),fill:'forwards'});
-        roll.append(bar);
+  function reset(){
+    stop();idx=hits=miss=wrong=early=late=0;done=false;combo.clear();lastKey=-1;lastBeat=-1;position=0;
+    $('#listenDemo').textContent='▶ Пример';$('#startTime').hidden=mode!=='time';$('#startTime').textContent='Начать';
+    sheet.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+    const best=progress.best[stamp()];
+    $('.result').textContent=best==null?'':'Рекорд · '+best+'%';
+    $('.explain').textContent=({learn:'Игра останавливается на каждой группе нот. Синие — левая рука, золотые — правая. Собери созвучие по одной клавише или вместе.',time:'Нажми «Начать». После отсчёта играй, когда нижний край полоски коснётся линии. Ошибки не останавливают музыку.',blind:!item.score?'Сыграй без подсветки. Для зачёта пройди '+(item.local?'весь файл':'все разделы')+' без ошибок.':'Сыграй без подсветки. Для зачёта пьесы выбери «Целиком» и «Обе руки» и пройди её без ошибок.'})[mode];
+    measure();paint(events[0]?.beat||0,true);
+  }
+  function paint(beat,redraw=false){
+    const roll=$('.roll'),event=events[idx],hide=mode==='blind'&&stream!=='demo';
+    const moving=!!stream,now=moving?beat:event?.beat||0;
+    const step=mode==='learn'&&!moving;
+    const tempo=Math.round(60000/unit());
+    const range=Math.max(2.5,Math.min(5,3500/unit()));
+    const scale=roll.clientHeight/range;
+    const focus=event?.notes.find(n=>!combo.has(n.m));
+    if(lastKey!==idx||redraw||now-drawnAt>=4){
+      drawnAt=now;
+      lastKey=idx;
+      for(const {k} of Object.values(coords))k.classList.remove('nextKey');
+      if(event&&!hide){
+        for(const n of event.notes)if(!combo.has(n.m)&&step)coords[n.m]?.k.classList.add('nextKey');
+        const scroll=$('.coach-scroll'),x=coords[focus?.m]?.x;
+        if(x!=null && (x<scroll.scrollLeft+18||x>scroll.scrollLeft+scroll.clientWidth-18))scroll.scrollLeft=x-scroll.clientWidth*.44;
+      }
+      $('.readout small').textContent=(event?.bar&&item.score?'Такт '+event.bar+' · ':'')+Math.min(idx+1,events.length)+'/'+events.length+' · '+tempo+' BPM';
+      if(!moving)status(mode==='time'?'Нажми «Начать»':hide?'Сыграй по памяти':'Сыграй '+(event?.notes||[]).filter(n=>!combo.has(n.m)).map(n=>label(n.m)).join(' + '));
+      roll.replaceChildren();bars=[];
+      if(!hide){
+        for(let i=idx;i<events.length&&events[i].beat-now<range+5;i++)for(const n of events[i].notes){
+          const bar=document.createElement('span');bar.textContent=label(n.m);
+          bar.className=(n.left?'bass ':'')+(i===idx&&step?'now':'');
+          if(i===idx&&combo.has(n.m))bar.style.opacity=.32;
+          bar.style.left=coords[n.m].x+'px';
+          bar.style.height=Math.max(11,Math.min(roll.clientHeight,n.length*scale-3))+'px';
+          roll.append(bar);bars.push([bar,events[i].beat]);
+        }
       }
     }
-    const focus=Array.from(roll.querySelectorAll('.now')).find(b=>b.style.opacity!=='0.3')||roll.querySelector('.now'),scroll=$('.coach-scroll');
-    if(focus && (focus.offsetLeft<scroll.scrollLeft+10||focus.offsetLeft>scroll.scrollLeft+scroll.clientWidth-48))scroll.scrollLeft=focus.offsetLeft-scroll.clientWidth*.4;
+    for(const [bar,t] of bars)bar.style.transform='translate3d(0,'+((now-t)*scale)+'px,0)';
+    $('.track').value=moving?Math.max(0,beat/end):idx/events.length;
   }
-  function demo(){
-    reset();playing=true;
-    const events=eventList();
-    function tick(){
-      const e=events[index];
-      if(!e){reset();show('Твоя очередь');return}
-      show();e.notes.forEach(n=>{play(n,Math.min(1.3,unit()*.00085));light(n,'play',Math.min(500,unit()*.8))});
-      timer=setTimeout(()=>{index++;tick()},Math.max(60,((events[index+1]?.beat??(item.local?e.beat+1:stages[part][2].length))-e.beat)*unit()));
+  function finish(){
+    const timed=stream==='time';
+    stop();done=true;$('#startTime').textContent='Сыграть снова';
+    const score=Math.round(100*hits/Math.max(1,hits+miss+wrong));
+    progress.best[stamp()]=Math.max(progress.best[stamp()]||0,score);
+    if(score===100&&mode==='blind'&&hand==='both'&&fromBeat===0&&end===(stage()[6]??end)){
+      progress.passed[part+'-both']=true;
+      if((item.score||item.local)?part===stages.length-1:stages.every((_,i)=>progress.passed[i+'-both']))complete();
     }
+    saveProgress();$('.track').value=1;$('.roll').replaceChildren();
+    sheet.querySelectorAll('.nextKey').forEach(k=>k.classList.remove('nextKey'));
+    status('Точность · '+score+'%');
+    $('.result').textContent='Верно '+hits+' · ошибок '+wrong+(timed?' · пропусков '+miss+' · раньше '+early+' · позже '+late:'');
+    if(loop)repeatTimer=setTimeout(()=>{if(loop)timed?begin('time'):reset()},1300);
+  }
+  function begin(type){
+    reset();stream=type;epoch=performance.now()+(type==='time'?(item.meter||4):1)*unit();
+    lastKey=-1;$('#startTime').hidden=type!=='time';$('#startTime').textContent='Пауза';
+    if(type==='demo')$('#listenDemo').textContent='■ Стоп';
     tick();
   }
-  function input(n){
-    if(playing||done)return;
-    const events=eventList(),e=events[index];
-    if(!e)return;
-    if(!e.notes.includes(n)){misses++;light(n,'bad',300);show('Прозвучала '+label(n)+(mode==='blind'?' · попробуй ещё':'. Нужна '+e.notes.map(label).join(' + ')));return}
-    if(combo.has(n))return;
-    if(!startTime)startTime=performance.now();
-    combo.add(n);light(n,'ok',300);
-    if(combo.size<e.notes.length){show();return}
-    combo.clear();index++;
-    if(index<events.length){show();return}
-    done=true;
-    const accuracy=Math.round(100*events.length/(events.length+misses));
-    progress.best[id()]=Math.max(progress.best[id()]||0,accuracy);
-    if(mode==='blind'&&!misses)progress.passed[id()]=true;
-    const earned=stages.every((_,i)=>progress.passed[i+'-both']);
-    if(earned)complete();
-    saveProgress();
-    show((earned?'Проверка пройдена':mode==='blind'&&!misses?'Без ошибок':'Фраза сыграна')+' · '+accuracy+'% · '+((performance.now()-startTime)/1000).toFixed(1)+' с');
-    if(!loop&&!earned)$('.result').textContent=mode==='blind'&&!misses?'✓ По памяти':item.study?'Для зачёта сыграй все фразы обеими руками по памяти.':item.local?'Для зачёта сыграй все фразы по памяти.':'Повтори по памяти, затем вернись к проверке песни.';
-    if(loop)timer=setTimeout(()=>{if(loop){reset();show()}},1000);
+  function tick(){
+    if(!stream||paused)return;
+    const now=performance.now();position=(now-epoch)/unit();
+    if(stream==='demo'){
+      while(idx<events.length&&events[idx].beat<=position){
+        events[idx].notes.forEach(n=>{const ms=Math.min(3800,n.length*unit());play(n.m,Math.max(.15,ms*.001),.58);light(n.m,'play',Math.max(90,ms*.88))});
+        idx++;
+      }
+      status('Слушай и следи за линией');
+    }else{
+      const tolerance=windowMs()+(microphone()?145:0);
+      while(idx<events.length&&(position-events[idx].beat)*unit()>tolerance){
+        miss+=events[idx].notes.length-combo.size;idx++;combo.clear();status('Пропуск · продолжай');
+      }
+      if(position<0)status('Приготовься · '+Math.ceil(-position));
+      else if(lastBeat<0)status('Играй');
+    }
+    lastBeat=Math.floor(position);paint(position);
+    if(position>=end+.28 && idx===events.length){
+      if(stream==='demo'){if(loop)begin('demo');else reset()}else finish();
+    }else frame=requestAnimationFrame(tick);
   }
-  mount();return {input,stop,expected:()=>eventList()[index]?.notes||[]};
+  function input(m,src){
+    if(done||paused||stream==='demo'||(mode==='time'&&!stream))return;
+    const event=events[idx];if(!event||combo.has(m))return;
+    const timing=stream==='time';
+    const dt=performance.now()-epoch-event.beat*unit()-(src==='mic'?135:0);
+    if(timing && Math.abs(dt)>windowMs()){
+      if(dt<0)early++;else late++;
+      status(dt<0?'Слишком рано':'Слишком поздно');wrong++;light(m,'bad',160);return;
+    }
+    if(!event.notes.some(n=>n.m===m)){
+      wrong++;light(m,'bad',200);status('Слышу '+label(m)+(mode==='learn'?' · нужна '+event.notes.filter(n=>!combo.has(n.m)).map(n=>label(n.m)).join(' + '):' · другая нота'));return;
+    }
+    combo.add(m);hits++;light(m,'ok',190);
+    if(timing){
+      if(dt< -55)early++;if(dt>55)late++;
+      status(Math.abs(dt)<56?'Точно':(dt<0?'Раньше на ':'Позже на ')+Math.round(Math.abs(dt))+' мс');
+    }
+    if(combo.size===event.notes.length){idx++;combo.clear()}
+    if(idx===events.length&&!timing){finish();return}
+    paint(position,true);
+  }
+  mount();
+  const observer=new ResizeObserver(()=>{if(!done&&sheet.isConnected&&$('#songKeys')){measure();paint(position,true)}});
+  observer.observe(sheet);
+  return {input,stop:()=>{observer.disconnect();stop()},expected:()=>events[idx]?.notes.map(n=>n.m)||[]};
 }

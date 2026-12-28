@@ -55,5 +55,6 @@ function readStudyMidi(buffer){
     const times=slice.map(e=>(e.tick-slice[0].tick)/ppq);
     stages.push(['Фраза '+(stages.length+1),'Сыграй все звуки каждого созвучия. Темп примера взят из начала файла. Длительности удержания и педаль не проверяются.',pairs,times]);
   }
+  stages.push(['Целиком','Играй от начала до конца в темпе начала файла. Удержание и педаль не проверяются.',events.map(e=>e.pair),events.map(e=>(e.tick-events[0].tick)/ppq)]);
   return {stages,tempo:Math.round(60000000/(tempo||500000))};
 }

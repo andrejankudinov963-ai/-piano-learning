@@ -243,25 +243,38 @@ function ctx(){ if(!ac){ const C=window.AudioContext||window.webkitAudioContext;
 function freq(m){ return 440*Math.pow(2,(m-69)/12); }
 let listenAfter=0, voice=0, masterVolume=1;
 function playNote(n,dur=0.9,vel=.75){
+  dur=Math.max(.16,dur);
   if(!masterVolume)return typeof n==='number'?n:toMidi(n);
   vel*=masterVolume;
   listenAfter=Math.max(listenAfter,performance.now()+dur*1000+180);
   const c=ctx(), m=typeof n==='number'?n:toMidi(n), f=freq(m), t=c.currentTime;
   const g=c.createGain(), lp=c.createBiquadFilter();
-  lp.type='lowpass'; lp.frequency.setValueAtTime(5000,t); lp.frequency.exponentialRampToValueAtTime(1500,t+dur);
+  const ring=voice===0?Math.max(.26,Math.min(1.4,1.1-(m-55)*.018)):0;
+  const tail=dur+ring;
+  const release=Math.min(.14,dur*.45);
+  lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(14000,2500+f*4+vel*3500),t);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(f*1.35,1250),t+release);
+  if(voice===0 && c.createBuffer){
+    const sample=c.createBuffer(1,Math.floor(c.sampleRate*.023),c.sampleRate);
+    const v=sample.getChannelData(0);
+    for(let i=0;i<v.length;i++)v[i]=(Math.random()*2-1)*.075*Math.exp(-i/(c.sampleRate*.005));
+    const hammer=c.createBufferSource();hammer.buffer=sample;hammer.connect(lp);hammer.start(t);
+  }
   g.gain.setValueAtTime(.0001,t);
-  g.gain.exponentialRampToValueAtTime(.22*vel,t+.012);
-  g.gain.exponentialRampToValueAtTime(.10*vel,t+.18);
-  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  g.gain.exponentialRampToValueAtTime(.19*vel,t+.006);
+  g.gain.exponentialRampToValueAtTime(.105*vel,t+release);
+  g.gain.exponentialRampToValueAtTime(.0001,t+tail);
   lp.connect(g); g.connect(c.destination);
   [
-    [[1,1,'sine'],[2,.26,'triangle'],[3,.12,'sine'],[4,.06,'sine'],[5,.03,'sine']],
+    [[1,.85,'sine'],[1.0016,.28,'sine'],[2.0008,.38,'sine'],[3.003,.17,'sine'],[4.009,.095,'sine'],[5.018,.06,'sine'],[6.031,.035,'sine'],[8.074,.022,'sine']],
     [[1,1,'sine'],[1.003,.24,'sine'],[3,.09,'sine'],[7,.06,'sine']],
     [[1,.7,'sine'],[2,.43,'sine'],[3,.28,'sine'],[4,.2,'sine']]
   ][voice].forEach(([mul,amp,ty])=>{
+    if(f*mul>=c.sampleRate*.48)return;
     const o=c.createOscillator(), og=c.createGain();
     o.type=ty; o.frequency.setValueAtTime(f*mul,t); og.gain.setValueAtTime(amp,t);
-    o.connect(og); og.connect(lp); o.start(t); o.stop(t+dur+.05);
+    if(voice===0&&mul>1.5)og.gain.exponentialRampToValueAtTime(.0001,t+Math.min(tail,1.65/mul));
+    o.connect(og); og.connect(lp); o.start(t); o.stop(t+tail+.05);
   });
   return m;
 }
@@ -458,12 +471,12 @@ function played(m,src='screen'){
   route(m,src);
 }
 function route(m,src){
-  if(coach) coach.input(m);
+  if(coach) coach.input(m,src);
   else if(lesson) lessonInput(m);
   else if(song){songInput(m); showPhrase();}
   else if(document.getElementById('practice')?.classList.contains('on')) practiceInput(m);
 }
-function boxes(){ return [ui.big,ui.hero,document.getElementById('lessonKeys'),document.getElementById('songKeys')].filter(Boolean); }
+function boxes(){ return [ui.big,ui.hero,document.getElementById('labKeys'),document.getElementById('lessonKeys'),document.getElementById('songKeys')].filter(Boolean); }
 function flashAll(m,cls='hit',ms=280){ boxes().forEach(b=>flashKey(b,m,cls,ms)); }
 function flashKey(box,m,cls,ms=280){ const k=box?.querySelector(`[data-midi="${m}"]`); if(!k) return; k.classList.add(cls); setTimeout(()=>k.classList.remove(cls),ms); }
 function mark(m,cls,ms=700){ boxes().forEach(b=>{ const k=b.querySelector(`[data-midi="${m}"]`); if(k){k.classList.add(cls); setTimeout(()=>k.classList.remove(cls),ms);} }); }
@@ -865,6 +878,48 @@ function drawLesson(){
     page=i; drawLesson();
   }));
   drawPage();
+  if(page<l.pages.length)ui.lSheet.scrollTop=0;
+}
+function workshop(box,pg){
+  const [instruction,expected,question,answers,right,why]=pg.workshop;
+  const panel=box.querySelector('.lab');
+  panel.innerHTML=`<b>Попробуй сейчас</b><p>${esc(instruction)}</p>
+    <div class="tools"><button id="sample">▶ Пример</button>
+    ${[7,8].includes(lesson.id)?'<button id="stack">Аккорд</button>':''}
+    <button id="names">Скрыть подписи</button><span class="labResult" role="status"></span></div>
+    <div class="labBoard"><div class="piano-keys-big" id="labKeys"></div></div>
+    <p><b>${esc(question)}</b></p><div class="tools">${answers.map((a,i)=>`<button data-answer="${i}">${esc(a)}</button>`).join('')}</div>
+    <p class="reason" role="status"></p>`;
+  const board=panel.querySelector('#labKeys');
+  const start=Math.min(...expected)<60?48:60;
+  renderPiano(board,start,start+23,false,true);
+  let at=0;
+  panel.querySelector('#names').onclick=e=>{const off=board.classList.toggle('anonymous');e.target.textContent=off?'Показать подписи':'Скрыть подписи'};
+  panel.querySelector('#sample').onclick=()=>{at=0;playSeq(expected,lesson.id===4?760:510,.55)};
+  const stack=panel.querySelector('#stack');
+  if(stack)stack.onclick=()=>playChord(expected.slice(0,3));
+  board.addEventListener('pointerdown',e=>{
+    if(!e.target.dataset.midi)return;
+    const m=+e.target.dataset.midi;
+    if(m===expected[at])at++;
+    panel.querySelector('.labResult').textContent=at===expected.length?'Верно!':('Дальше · '+short(expected[at]));
+    if(at===expected.length)at=0;
+  });
+  panel.querySelectorAll('[data-answer]').forEach(button=>button.onclick=()=>{
+    const ok=+button.dataset.answer===right;
+    panel.querySelectorAll('[data-answer]').forEach(b=>b.removeAttribute('aria-pressed'));
+    button.setAttribute('aria-pressed','true');
+    panel.querySelector('.reason').textContent=ok?'Верно. '+why:'Попробуй ещё раз. '+why;
+  });
+  if(lesson.id===9){
+    const white=[60,62,64,65,67,69,71,72,74,76,77];
+    const y=n=>80-6*white.indexOf(n);
+    const svg=`<svg viewBox="0 0 310 96" class="staff" role="img" aria-label="Скрипичный ключ. ${expected.map(short).join(', ')}">
+     ${[20,32,44,56,68].map(v=>`<path d="M5 ${v} H305" stroke="#887452"/>`).join('')}
+     <text x="12" y="69" font-size="66">𝄞</text>
+     ${expected.map((n,i)=>`<g transform="translate(${90+i*74} ${y(n)})"><ellipse rx="8" ry="5" transform="rotate(-16)"/><path d="M7 0v-27" stroke="currentColor" stroke-width="2"/></g>`).join('')}</svg>`;
+    panel.querySelector('.labBoard').insertAdjacentHTML('beforebegin',svg);
+  }
 }
 function drawPage(){
   const l=lesson, p=S.lessonChecks[l.id], box=ui.lSheet.querySelector('#lp');
@@ -872,9 +927,11 @@ function drawPage(){
     const pg=l.pages[page];
     box.innerHTML=`<article class="les-page"><h3>${esc(pg.title||'')}</h3>${pg.html||''}
       ${pg.note?`<div class="note">${esc(pg.note)}</div>`:''}
-      ${pg.play?`<div style="text-align:center;margin:14px 0"><button class="btn btn-g" id="pp">▶ Послушать пример</button></div>`:''}
+      ${pg.workshop?'<div class="lab"></div>':''}
+      ${pg.play&&!pg.workshop?`<div style="text-align:center;margin:14px 0"><button class="btn btn-g" id="pp">▶ Послушать пример</button></div>`:''}
       <div class="les-nav"><button class="btn btn-g" id="pb" ${page===0?'disabled':''}>Назад</button>
       <button class="btn btn-p" id="pn">${page===l.pages.length-1?'К практике':'Дальше'}</button></div></article>`;
+    if(pg.workshop)workshop(box,pg);
     box.querySelector('#pp')?.addEventListener('click',()=>playSeq(pg.play,430,.6));
     box.querySelector('#pb')?.addEventListener('click',()=>{ if(page>0){page--;drawLesson();} });
     box.querySelector('#pn')?.addEventListener('click',()=>{ p.pages[page]=true; save(); page++; drawLesson(); });
@@ -990,7 +1047,7 @@ function initSongs(){
       const id='local-'+Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
       const item={id,title:file.name.replace(/\.midi?$/i,''),artist:'Мой MIDI',tempo,genre:'custom',difficulty:2,local:stages};
       window.SONGS=[item,...songs().filter(x=>x.id!==id)];
-      status.textContent='Готово. Фраз в файле — '+stages.length;
+      status.textContent='Готово. Фраз в файле — '+(stages.length-1);
       renderSongs();openSong(id);
     }catch(error){status.textContent=error.message}
     finally{uploader.value=''}
@@ -1006,6 +1063,9 @@ function renderSongs(){
   if(!ui.grid) return;
   const f=ui.filters?.querySelector('.on')?.dataset.f||'all';
   const d=ui.diffs?.querySelector('.on')?.dataset.d||'all';
+  ui.filters?.querySelectorAll('[data-f^="g:"]').forEach(el=>{
+    el.hidden=!songs().some(s=>'g:'+s.genre===el.dataset.f);
+  });
   const q=(ui.search?.value||'').trim().toLowerCase();
   const list=songs().filter(s=>{
     if(f.startsWith('g:')&&s.genre!==f.slice(2)) return false;
@@ -1015,17 +1075,17 @@ function renderSongs(){
   });
   ui.grid.innerHTML=list.length?list.map(s=>{
     const done=!!S.completedSongs[s.id];
-    return `<article class="song" data-s="${esc(s.id)}">
-      <div class="song-top"><div class="cover" style="background:${s.color||'#f1e5cb'}">${s.icon||'🎵'}</div>
+    return `<article role="button" tabindex="0" class="song" data-s="${esc(s.id)}">
+      <div class="song-top"><div class="cover" style="background:${s.color||'#f1e5cb'}">${s.icon||'♫'}</div>
       <span class="diff d-${s.difficulty||1}">${diffName(s.difficulty||1)}</span></div>
       <div><h3>${done?'✓ ':''}${esc(s.title)}</h3><div class="artist">${esc(s.artist||'')}</div></div>
       <div class="song-foot"><span class="g-badge">${genreName(s.genre)}</span><span>${s.key||''}</span>
-      <span>${s.study?'Две руки':s.versions?'фрагмент + полная':'разбор'}</span></div></article>`;
+      <span>${s.study?'Вся пьеса':s.versions?'фрагмент + полная':'разбор'}</span></div></article>`;
   }).join(''):'<p style="color:var(--muted)">Ничего не найдено.</p>';
-  ui.grid.querySelectorAll('[data-s]').forEach(c=>c.addEventListener('click',()=>openSong(c.dataset.s)));
+  ui.grid.querySelectorAll('[data-s]').forEach(c=>{c.onclick=()=>openSong(c.dataset.s);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();c.click()}}});
 }
 function diffName(d){ return ['','Новичок','Лёгкая','Средняя','Сложная','Виртуоз'][d]||'Новичок'; }
-function genreName(g){ return {games:'Игры',anime:'Аниме',films:'Фильмы',pop:'Поп',classic:'Классика',folk:'Народные',kids:'Детские'}[g]||'Разное'; }
+function genreName(g){ return {dance:'Танцы',games:'Игры',anime:'Аниме',films:'Фильмы',pop:'Поп',classic:'Классика',folk:'Народные',kids:'Детские'}[g]||'Разное'; }
 
 function openSong(id){
   const s=songs().find(x=>x.id===id); if(!s) return;

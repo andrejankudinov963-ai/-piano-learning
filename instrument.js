@@ -23,11 +23,45 @@ function studioInstrument(host, board) {
   function box(x,y,z,width,length,depth,top,front,side,edge){
     const corners=alt=>[[x,y],[x+width,y],[x+width,y+length],[x,y+length]].map(([u,v])=>point(u,v,alt));
     const a=corners(z),b=corners(z-depth);
-    paint([a[0],a[3],b[3],b[0]],side);
-    paint([a[3],a[2],b[2],b[3]],front,edge);
+    const sx=Math.sin(yaw)>0?[1,2]:[0,3],sy=Math.cos(yaw)>0?[3,2]:[0,1];
+    const sideFace=([i,j],color)=>paint([a[i],a[j],b[j],b[i]],color,edge);
+    sideFace(sx,side);sideFace(sy,front);
     paint(a,Array.isArray(top)?grad(a[0],a[3],...top):top,edge);
-    return a.concat([b[2],b[3],b[0]]);
+    // Convex hull is also the actual pointer target, at any yaw.
+    const all=[...a,...b].sort((u,v)=>u[0]-v[0]||u[1]-v[1]);
+    function chain(list){
+      const pts=[];
+      for(const q of list){
+        while(pts.length>1){
+          const [u,v]=pts.slice(-2);
+          if((v[0]-u[0])*(q[1]-u[1])>(v[1]-u[1])*(q[0]-u[0]))break;
+          pts.pop();
+        }
+        pts.push(q);
+      }
+      pts.pop();return pts;
+    }
+    return chain(all).concat(chain(all.reverse()));
   }
+  const orbit=host.querySelector('#orbit'),spin=host.querySelector('#spin');
+  let angle=-11,auto=false,stamp=0,grab=null;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let entrance=reduced?0:1;
+  function setAuto(enabled){
+    auto=enabled;stamp=0;spin.setAttribute('aria-pressed',auto);spin.textContent=auto?'Стоп':'Вращать';schedule();
+  }
+  function change(deg){
+    entrance=0;flat=false;view.textContent='Вид сверху';view.setAttribute('aria-pressed',false);
+    angle=((deg+540)%360)-180;orbit.value=angle;schedule();
+  }
+  orbit.oninput=()=>{setAuto(false);change(Number(orbit.value))};
+  spin.onclick=()=>{change(angle);setAuto(!auto)};
+  canvas.onpointerdown=e=>{
+    setAuto(false);grab=[e.clientX,angle];canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove=e=>{if(grab)change(grab[1]+(e.clientX-grab[0])*240/w)};
+  canvas.onlostpointercapture=()=>grab=null;
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)setAuto(false)});
   const panel=document.createElement('canvas');
   panel.width=2280;panel.height=375;
   const p=panel.getContext('2d');p.scale(3,3);
@@ -47,12 +81,17 @@ function studioInstrument(host, board) {
     const [a,b,,d]=[[35,16],[795,16],[795,141],[35,141]].map(([x,y])=>point(x,y,44));
     g.save();g.transform((b[0]-a[0])/760,(b[1]-a[1])/760,(d[0]-a[0])/125,(d[1]-a[1])/125,...a);g.drawImage(panel,0,0,760,125);g.restore();
   }
-  function draw(){
+  function draw(now){
     frame=0; w=host.clientWidth;h=canvas.clientHeight;if(!w||!h)return;
     const ratio=Math.min(devicePixelRatio||1,2.5);
     canvas.width=w*ratio;canvas.height=h*ratio;g.scale(ratio,ratio);g.translate(0,-canvas.offsetTop);
-    yaw=flat?0:-.19; pitch=flat?.14:.73;
-    scale=Math.min(w/(flat?855:936),h/(flat?435:492));
+    const dt=stamp?Math.min(now-stamp,50):16;stamp=now;
+    if(auto){angle=(angle+dt*.031+540)%360-180;orbit.value=angle}
+    entrance=Math.max(0,entrance-dt/1050);
+    yaw=flat?0:(angle-26*entrance**3)*Math.PI/180; pitch=flat?.12:.73;
+    const cs=Math.abs(Math.cos(yaw)),sn=Math.abs(Math.sin(yaw));
+    scale=Math.min(w/(830*cs+398*sn+30),h/((398*cs+830*sn)*Math.cos(pitch)+90*Math.sin(pitch)+28));
+    if(auto||entrance)schedule();
     g.save();g.shadowBlur=30;g.shadowColor='#000';g.shadowOffsetY=20;
     box(0,0,-12,830,398,21,'#191a19','#0a0909','#111');g.restore();
     box(0,0,8,830,398,32,['#44413b','#0c0d0e'],'#1c1b19','#211814','#171819');
@@ -92,12 +131,12 @@ function studioInstrument(host, board) {
   function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
   keys.forEach(k=>{
     k.dataset.pos=k.style.left||'0%';
-    k.addEventListener('pointerdown',()=>{host.dataset.tone=k.dataset.midi;k.classList.add('press');schedule()});
+    k.addEventListener('pointerdown',()=>{setAuto(false);host.dataset.tone=k.dataset.midi;k.classList.add('press');schedule()});
     const release=()=>k.classList.remove('press');
     for(const ev of ['pointerup','pointercancel','pointerleave','lostpointercapture'])k.addEventListener(ev,release);
     new MutationObserver(schedule).observe(k,{attributes:true,attributeFilter:['class']});
   });
-  view.onclick=()=>{flat=!flat;view.setAttribute('aria-pressed',flat);view.textContent=flat?'В перспективе':'Вид сверху';schedule()};
+  view.onclick=()=>{setAuto(false);entrance=0;flat=!flat;view.setAttribute('aria-pressed',flat);view.textContent=flat?'В перспективе':'Вид сверху';schedule()};
   new ResizeObserver(schedule).observe(host);
   schedule();
 }

@@ -76,8 +76,9 @@
         </div>
       </div>
       <div id="heroStage" class="hero-visual">
-        <div class="stage-head"><b>PL <i>—</i> 24</b><output id="displayNote">Сыграй ноту</output><button id="angle" aria-pressed="false">Вид сверху</button></div>
+        <div class="stage-head"><b>PL <i>—</i> 24</b><output id="displayNote">Сыграй ноту</output><button id="spin" aria-pressed="false">Вращать</button><button id="angle" aria-pressed="false">Вид сверху</button></div>
         <canvas aria-hidden="true"></canvas>
+        <label class="orbit">Ракурс <input aria-label="Ракурс синтезатора" id="orbit" type="range" min="-180" max="180" value="-11"></label>
         <div id="heroKeys" aria-label="Синтезатор"></div>
         <div class="desk"><button id="heroPlay">▶ &nbsp; Пример</button>
           <label>Тембр <select id="voice"><option>Пианино</option><option>Родес</option><option>Орган</option></select></label>
@@ -177,6 +178,7 @@
       <button class="chip-f" data-f="g:anime">Аниме</button>
       <button class="chip-f" data-f="g:films">Фильмы</button>
       <button class="chip-f" data-f="g:pop">Поп</button>
+      <button class="chip-f" data-f="g:dance">Танцы</button>
       <button class="chip-f" data-f="g:classic">Классика</button>
       <button class="chip-f" data-f="g:folk">Народные</button>
       <button class="chip-f" data-f="g:kids">Детские</button>
@@ -262,6 +264,8 @@
 <script src="songs.js"></script>
 <script src="instrument.js"></script>
 <script src="midi.js"></script>
+<script src="repertoire.js"></script>
+<!-- private scores -->
 <script src="studio.js"></script>
 <script src="app.js"></script>
 </body>
