@@ -77,7 +77,7 @@ let mode = 'free', lang = 'ru';
 let practice = null, lesson = null, song = null;
 let page = 0, calDate = new Date();
 let ctrl = { notes:new Set(), timer:null };
-let songVariant = 'part';
+let songVariant = 'part', phraseSpeed=1;
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -122,7 +122,16 @@ function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch{} 
 function merge(a,b){ for(const k in b){ if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])) a[k]=merge(a[k]||{},b[k]); else a[k]=b[k]; } return a; }
 function dl(s=S){ return Object.keys(s.completedLessons||{}).filter(k=>s.completedLessons[k]); }
 function ds(s=S){ return Object.keys(s.completedSongs||{}).filter(k=>s.completedSongs[k]); }
-function songStepCount(s=S){ return Object.values(s.songChecks||{}).reduce((n,v)=>n+Object.values(v.stepsDone||{}).filter(Boolean).length,0); }
+function songStepCount(s=S){
+  let count=0;
+  for(const item of songs()){
+    for(const [name,v] of Object.entries(variants(item))){
+      const progress=s.songChecks?.[item.id]?.[name];
+      if(progress) count+=v?.steps?.filter((step,i)=>step.check && progress.stepsDone[i]).length||0;
+    }
+  }
+  return count;
+}
 function genresLearned(s=S){
   const all = window.SONGS||[]; const set=new Set();
   ds(s).forEach(id=>{ const f=all.find(x=>x.id===id); if(f) set.add(f.genre); });
@@ -231,7 +240,9 @@ function modalInfo(title, body){
    ========================================================= */
 function ctx(){ if(!ac){ const C=window.AudioContext||window.webkitAudioContext; ac=new C(); } if(ac.state==='suspended') ac.resume(); return ac; }
 function freq(m){ return 440*Math.pow(2,(m-69)/12); }
+let listenAfter=0;
 function playNote(n,dur=0.9,vel=.75){
+  listenAfter=Math.max(listenAfter,performance.now()+dur*1000+180);
   const c=ctx(), m=typeof n==='number'?n:toMidi(n), f=freq(m), t=c.currentTime;
   const g=c.createGain(), lp=c.createBiquadFilter();
   lp.type='lowpass'; lp.frequency.setValueAtTime(5000,t); lp.frequency.exponentialRampToValueAtTime(1500,t+dur);
@@ -248,7 +259,7 @@ function playNote(n,dur=0.9,vel=.75){
   return m;
 }
 function playChord(ns,dur=1.1){ ns.forEach((n,i)=>setTimeout(()=>playNote(n,dur,.6),i*16)); }
-function playSeq(ns,gap=430,dur=.6){ ns.forEach((n,i)=>setTimeout(()=>{ const m=playNote(n,dur); flashAll(m,'play',gap-40); },i*gap)); }
+function playSeq(ns,gap=430,dur=.6){ listenAfter=Math.max(listenAfter,performance.now()+(ns.length-1)*gap+dur*1000+180); ns.forEach((n,i)=>setTimeout(()=>{ const m=playNote(n,dur); flashAll(m,'play',gap-40); },i*gap)); }
 
 /* =========================================================
    КЛАВИАТУРА
@@ -279,10 +290,18 @@ function renderPiano(box,a,b,hero=false,live=true){
   });
   labels(box);
 }
+let dragBoard=null;
+for(const event of ['pointerup','pointercancel','blur']) window.addEventListener(event,()=>dragBoard=null);
 function bindKey(key, midi) {
+  key.addEventListener('click', e=>{ if(e.detail===0) played(midi,'screen'); });
+  key.addEventListener('pointerenter', e=>{
+    if(e.pointerType==='mouse' && e.buttons===1 && !e.ctrlKey && !e.metaKey && dragBoard===key.parentElement) played(midi,'screen');
+  });
   ensureCtrlChordHandlers();
 
   key.addEventListener('pointerdown', event => {
+    if(event.button!==0) return;
+    dragBoard=key.parentElement;
     event.preventDefault();
 
     if (event.ctrlKey || event.metaKey) {
@@ -417,7 +436,10 @@ function cancelCtrlChord() {
   });
 }
 function played(m,src='screen'){
-  playNote(m); flashAll(m,'hit');
+  if(src!=='mic') playNote(m);
+  const out=document.getElementById('displayNote');
+  if(out) out.textContent=short(m);
+  flashAll(m,'hit');
   if(src==='screen'){
     S.totalKeys++;
     if(document.getElementById('lessonModal')?.classList.contains('on')||document.getElementById('songModal')?.classList.contains('on')) S.modalKeyPlays++;
@@ -427,7 +449,7 @@ function played(m,src='screen'){
 }
 function route(m,src){
   if(lesson) lessonInput(m);
-  else if(song) songInput(m);
+  else if(song){songInput(m); showPhrase();}
   else practiceInput(m);
 }
 function boxes(){ return [ui.big,ui.hero,document.getElementById('lessonKeys'),document.getElementById('songKeys')].filter(Boolean); }
@@ -643,9 +665,13 @@ function practiceInput(m){
    ========================================================= */
 async function toggleMic(){ if(mic?.on){ stopMic(); return; } await startMic(); }
 async function startMic(){
+  const pending=document.querySelector('.modal.on [data-mic]');
   try{
     const c=ctx();
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    if(mic?.on || pending?.isConnected===false || pending && !pending.closest('.modal.on')){
+      stream.getTracks().forEach(t=>t.stop()); return;
+    }
     const src=c.createMediaStreamSource(stream);
     const an=c.createAnalyser(); an.fftSize=8192; an.smoothingTimeConstant=.05;
     const hp=c.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=55;
@@ -663,34 +689,69 @@ function stopMic(){
   ui.micBtn.innerHTML='<svg viewBox="0 0 24 24" width="14"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg> Включить микрофон';
   micStatus('');
 }
-function micStatus(t,k){ if(!ui.micStatus) return; ui.micStatus.textContent=t||''; ui.micStatus.classList.toggle('ok',k==='ok'); ui.micStatus.classList.toggle('err',k==='err'); }
+function micStatus(t,k){
+  document.querySelectorAll('[data-listening]').forEach(el=>el.textContent=t||''); if(!ui.micStatus) return; ui.micStatus.textContent=t||''; ui.micStatus.classList.toggle('ok',k==='ok'); ui.micStatus.classList.toggle('err',k==='err'); }
 function rms(b){ let s=0; for(let i=0;i<b.length;i++) s+=b[i]*b[i]; return Math.sqrt(s/b.length); }
 
+function mountMic(parent){
+  const button=parent.querySelector('[data-mic]');
+  button.onclick=async()=>{
+    button.disabled=true;
+    await toggleMic();
+    button.disabled=false;
+    button.textContent=mic?.on?'Выключить микрофон':'Включить микрофон';
+  };
+}
 function loop(){
   if(!mic?.on) return;
-  mic.an.getFloatTimeDomainData(mic.buf);
-  const level=rms(mic.buf);
-  if(level<0.006){ micStatus('Жду звук… Играй погромче или поднеси микрофон ближе.','ok'); return requestAnimationFrame(loop); }
-
   const now=performance.now();
-  // 1) пробуем созвучие
-  const chord=detectChord();
-  if(chord.length>=2 && now-mic.chordAt>700){
-    mic.chordAt=now; mic.at=now;
-    S.micChords++; S.micDetected+=chord.length; save();
-    micStatus('Слышу созвучие: '+chord.map(short).join(' + '),'ok');
-    chord.forEach(m=>{ flashAll(m,'hit',500); route(m,'mic'); });
-    return requestAnimationFrame(loop);
+  const session=mic;
+  requestAnimationFrame(()=>{if(session===mic) loop()});
+  if(now<listenAfter || now-(mic.frame||0)<28) return;
+  mic.frame=now;
+  mic.an.getFloatTimeDomainData(mic.buf);
+  const buf=mic.buf.subarray(4096);
+  const level=rms(buf);
+  if(level<.006){
+    mic.last=null; mic.sent=null; mic.stable=0;
+    micStatus('Сыграй ноту','ok');
+    return;
   }
-  // 2) одиночная нота
-  const y=yin(mic.buf.subarray(4096),ac.sampleRate);
-  if(y&&y.f>55&&y.f<2200&&y.conf>0.70){
-    const mf=69+12*Math.log2(y.f/440), m=Math.round(mf), cents=Math.round((mf-m)*100);
-    if(mic.last===m) mic.stable++; else { mic.last=m; mic.stable=1; }
-    micStatus(`Слышу ${full(m)} · ${Math.round(y.f)} Гц · ${cents>0?'+':''}${cents} центов`,'ok');
-    if(mic.stable>=2&&now-mic.at>420){ mic.at=now; S.micDetected++; save(); played(m,'mic'); }
-  } else micStatus('Звук есть, но высота определяется неуверенно. Играй чище и без фонового шума.','err');
-  requestAnimationFrame(loop);
+  let notes=detectChord();
+  if(!notes.length){
+    const y=yin(buf,ac.sampleRate);
+    if(!y || y.conf<.85 || y.f<55 || y.f>2200){
+      mic.stable=0;
+      micStatus('Не удалось разобрать звук. Сыграй ещё раз.','err');
+      return;
+    }
+    const pitch=69+12*Math.log2(y.f/440);
+    if(Math.abs(pitch-Math.round(pitch))>.4){mic.stable=0;return;}
+    notes=[Math.round(pitch)];
+  }
+  const id=notes.join(',');
+  if(mic.last!==id){mic.last=id;mic.stable=0;}
+  if(++mic.stable<3 || mic.sent===id) return;
+  mic.sent=id;
+  micStatus('Слышу '+notes.map(short).join(' + '),'ok');
+  S.micDetected+=notes.length;
+  if(notes.length>1) S.micChords++;
+  save();
+  const sheet=document.querySelector('.modal.on .sheet-body');
+  if(notes.length>1 && (lesson||song)){
+    const active=lesson ? lesson.checks.find((_,i)=>!S.lessonChecks[lesson.id].checks[i])
+      : variants(song)[songVariant].steps.find((_,i)=>!S.songChecks[song.id][songVariant].stepsDone[i])?.check;
+    if(active?.type!=='chord') return;
+    const expected=active.expected.map(toMidi);
+    if(notes.some(n=>!expected.includes(n)) || notes.length!==expected.length){
+      micStatus('Попробуй ещё раз. Слышу '+notes.map(short).join(' + '),'err');
+      return;
+    }
+  }
+  for(const n of notes){
+    if(sheet && !sheet.isConnected) break;
+    played(n,'mic');
+  }
 }
 function detectChord(){
   mic.an.getFloatFrequencyData(mic.spec);
@@ -701,15 +762,17 @@ function detectChord(){
   for(let i=2;i<n-2;i++){
     const v=mic.spec[i];
     if(v>max-26 && v>mic.spec[i-1] && v>mic.spec[i+1] && v>mic.spec[i-2] && v>mic.spec[i+2]){
-      const f=i*bw; if(f>70&&f<2500) peaks.push({f,v});
+      const left=mic.spec[i-1],right=mic.spec[i+1];
+      const offset=.5*(left-right)/(left-2*v+right);
+      const f=(i+(Number.isFinite(offset)?offset:0))*bw; if(f>70&&f<2500) peaks.push({f,v});
     }
   }
   if(peaks.length<2) return [];
   peaks.sort((a,b)=>b.v-a.v);
   const found=[];
-  for(const p of peaks.slice(0,14)){
+  for(const p of peaks.slice(0,10).filter(p=>p.v>max-19).sort((a,b)=>a.f-b.f)){
     const m=Math.round(69+12*Math.log2(p.f/440));
-    if(found.some(x=>Math.abs(x-m)<2)) continue;
+    if(found.some(x=>x===m)) continue;
     // отбрасываем обертоны уже найденных нот
     if(found.some(x=>{ const r=p.f/freq(x); return Math.abs(r-Math.round(r))<0.04 && Math.round(r)>=2; })) continue;
     found.push(m);
@@ -756,7 +819,7 @@ function renderCourse(){
       row.className='lesson '+(ok?'done ':'')+(lock?'lock':'');
       row.innerHTML=`<span class="ln">${ok?'✓':l.id}</span>
         <span class="lt"><b>${esc(l.title)}</b><small>${esc(l.short||'')}</small></span>
-        <span class="tag ${ok?'goal':'new'}">${lock?'закрыто':ok?'пройден':(l.duration||6)+' мин'}</span>`;
+        <span class="tag ${ok?'goal':'new'}">${lock?'закрыто':ok?'пройден':'Заданий · '+l.checks.length}</span>`;
       row.addEventListener('click',e=>{ e.stopPropagation(); if(lock){ toast('Сначала пройди предыдущий урок.','err'); return; } openLesson(l.id); });
       box.appendChild(row);
     });
@@ -783,7 +846,7 @@ function drawLesson(){
   const pct=Math.round((pd+cd)/(l.pages.length+l.checks.length)*100);
   const tabs=[...l.pages.map((x,i)=>`<button class="${page===i?'on':''} ${p.pages[i]?'done':''}" data-t="${i}">${esc(x.title||'Стр. '+(i+1))}</button>`),
     `<button class="${page===l.pages.length?'on':''} ${cd===l.checks.length?'done':''}" data-t="${l.pages.length}">Практика</button>`].join('');
-  ui.lSheet.innerHTML=`<div class="sheet-head"><div><div class="sheet-kicker">Урок ${l.id} · ${l.duration||6} мин</div><h2>${esc(l.title)}</h2></div>
+  ui.lSheet.innerHTML=`<div class="sheet-head"><div><div class="sheet-kicker">Урок ${l.id} · Заданий: ${l.checks.length}</div><h2>${esc(l.title)}</h2></div>
     <button class="close-x" data-x>✕</button></div>
     <div class="sheet-body"><div class="les-progress"><div style="width:${pct}%"></div></div>
     <div class="les-tabs">${tabs}</div><div id="lp"></div></div>`;
@@ -815,7 +878,8 @@ function drawChecks(box){
   const l=lesson, p=S.lessonChecks[l.id];
   let h=`<article class="les-page"><h3>Практика</h3>
     <p>Урок закрывается только после настоящей игры. Нажимай клавиши ниже или играй на своём инструменте с включённым микрофоном.</p>
-    <div class="modal-piano-wrap"><div class="modal-piano-title">Клавиатура урока</div>
+    <div class="listen"><button class="btn btn-g" data-mic>${mic?.on?'Выключить микрофон':'Включить микрофон'}</button><span data-listening></span></div>
+      <div class="modal-piano-wrap"><div class="modal-piano-title">Клавиатура урока</div>
       <div class="piano-shell modal-piano-shell"><div class="piano-top"></div>
       <div class="piano-keys-big" id="lessonKeys"></div><div class="piano-bottom"></div></div>
       <div class="modal-piano-hint">ЛКМ — нота · <b>Ctrl + ЛКМ</b> — аккорд</div></div>`;
@@ -832,6 +896,7 @@ function drawChecks(box){
   h+=`<div class="les-nav"><button class="btn btn-g" id="bk">Назад к тексту</button>
     <button class="btn btn-p" id="fin" ${all?'':'disabled'}>${S.completedLessons[l.id]?'Урок пройден':'Завершить урок'}</button></div></article>`;
   box.innerHTML=h;
+  mountMic(box);
   renderPiano(document.getElementById('lessonKeys'),48,83,false,true);
   box.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{
     const c=l.checks[+b.dataset.l], e=c.expected;
@@ -843,7 +908,7 @@ function drawChecks(box){
   l.seq=[]; l.chord=[];
 }
 function lessonInput(m){
-  const l=lesson; if(!l) return;
+  const l=lesson; if(!l || page<l.pages.length) return;
   const p=S.lessonChecks[l.id], i=l.checks.findIndex((_,j)=>!p.checks[j]);
   if(i<0) return;
   const c=l.checks[i], t=c.type||'note';
@@ -940,10 +1005,10 @@ function drawSong(){
   const done=steps.filter((_,i)=>prog.stepsDone[i]).length;
   const pct=steps.length?Math.round(done/steps.length*100):0;
   const all=steps.length&&steps.every((_,i)=>prog.stepsDone[i]);
-  const learned=!!S.completedSongs[s.id];
+  const learned=!!prog.finished;
 
   const video=s.yt?`<div class="vframe"><iframe src="https://www.youtube.com/embed/${esc(s.yt)}?rel=0" title="${esc(s.title)}" allow="encrypted-media;picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`
-    :`<div class="vframe"><div class="vframe-empty">Видеоразбор не добавлен.<br><small>Вставь ID ролика в поле yt в songs.js</small></div></div>`;
+     :'';
 
   const tabs=V.full?`<div class="seg" style="margin-bottom:14px">
       <button class="seg-b ${songVariant==='part'?'on':''}" data-v="part">Фрагмент · ${V.part.steps.length} шагов</button>
@@ -965,7 +1030,7 @@ function drawSong(){
     }
     list+=`<div class="song-step" style="${act?'background:#fbf3e1;border-radius:12px;padding:14px':''}">
       <div style="flex:1"><b>${d?'✓ ':''}${esc(st.title)}</b><p>${esc(st.text||'')}</p>${inner}
-      ${!c&&!d&&act?`<div style="margin-top:10px"><button class="btn btn-p" data-done="${i}">Шаг выполнен</button></div>`:''}</div></div>`;
+      ${!c&&!d&&act?`<div style="margin-top:10px"><button class="btn btn-p" data-done="${i}">Перейти дальше</button></div>`:''}</div></div>`;
   });
 
   ui.sSheet.innerHTML=`<div class="sheet-head"><div>
@@ -975,25 +1040,67 @@ function drawSong(){
     <div class="sheet-body">${video}${tabs}
       <div class="les-progress"><div style="width:${pct}%"></div></div>
       <p style="color:var(--muted);font-size:.9rem;margin:10px 0 14px">Пройдено: <b>${done}/${steps.length}</b>${v?.note?' · '+esc(v.note):''}</p>
-      <div class="modal-piano-wrap"><div class="modal-piano-title">Клавиатура песни</div>
+      <div class="listen"><button class="btn btn-g" data-mic>${mic?.on?'Выключить микрофон':'Включить микрофон'}</button><span data-listening></span></div>
+      <div class="modal-piano-wrap"><div class="modal-piano-title">Клавиатура песни</div><div id="phrase" aria-live="polite"></div>
+        <div class="listen" id="rehearse" hidden>
+          <label>Скорость примера <select id="rate"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option></select></label>
+          <button class="btn btn-g" id="restartPhrase">Сначала</button>
+        </div>
         <div class="piano-shell modal-piano-shell"><div class="piano-top"></div>
         <div class="piano-keys-big" id="songKeys"></div><div class="piano-bottom"></div></div>
         <div class="modal-piano-hint">ЛКМ — нота · <b>Ctrl + ЛКМ</b> — аккорд</div></div>
       <div class="song-steps">${list}</div>
       <div class="les-nav"><button class="btn btn-g" data-x>Закрыть</button>
-      <button class="btn btn-p" id="fs" ${all&&!learned?'':'disabled'}>${learned?'Песня выучена':'Отметить выученной'}</button></div></div>`;
+      <button class="btn btn-p" id="fs" ${all&&!learned?'':'disabled'}>${learned?'Готово':songVariant==='part'&&V.full?'К полной версии':'Отметить выученной'}</button></div></div>`;
 
+  mountMic(ui.sSheet);
+  const rate=ui.sSheet.querySelector('#rate');
+  rate.value=String(phraseSpeed);
+  rate.onchange=()=>phraseSpeed=Number(rate.value);
+  ui.sSheet.querySelector('#restartPhrase').onclick=()=>{s.seq=[];s.chord=[];showPhrase();};
   renderPiano(document.getElementById('songKeys'),48,83,false,true);
   ui.sSheet.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click',()=>{close('songModal');song=null;}));
   ui.sSheet.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{ songVariant=b.dataset.v; drawSong(); }));
-  ui.sSheet.querySelectorAll('[data-done]').forEach(b=>b.addEventListener('click',()=>{ prog.stepsDone[+b.dataset.done]=true; task(5); save(); drawSong(); }));
+  ui.sSheet.querySelectorAll('[data-done]').forEach(b=>b.addEventListener('click',()=>{ prog.stepsDone[+b.dataset.done]=true; save(); drawSong(); }));
   ui.sSheet.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',()=>{
     const c=steps[+b.dataset.play].check, e=c.expected;
     const ns=(Array.isArray(e)?e:[e]).map(toMidi);
-    c.type==='chord'?playChord(ns,1.3):playSeq(ns, c.gap||430, .62);
+    c.type==='chord'?playChord(ns,1.3):playSeq(ns, (c.gap||430)/phraseSpeed, .62);
   }));
   ui.sSheet.querySelector('#fs')?.addEventListener('click',finishSong);
   s.seq=[]; s.chord=[];
+  showPhrase();
+}
+function showPhrase(){
+  const target=document.getElementById('phrase');
+  if(!target || !song) return;
+  const variantsForSong=variants(song);
+  const steps=(variantsForSong[songVariant]||variantsForSong.part).steps;
+  const progress=S.songChecks[song.id][songVariant];
+  const check=steps.find((_,i)=>!progress.stepsDone[i])?.check;
+  if(!check) return;
+  const notes=[].concat(check.expected).map(toMidi);
+  const chord=check.type==='chord';
+  document.getElementById('rehearse').hidden=notes.length<2;
+  document.getElementById('rate').disabled=chord;
+  const position=song.seq.length;
+  target.replaceChildren();
+  document.querySelectorAll('#songKeys .nextKey').forEach(k=>k.classList.remove('nextKey'));
+  notes.forEach((m,i)=>{
+    const done=chord?song.chord.includes(m):i<position;
+    const current=!done && (chord||i===position);
+    const chip=document.createElement('span');
+    chip.className=done?'passed':current?'current':'';
+    chip.textContent=short(m);
+    target.append(chip);
+    if(current){
+      const key=document.querySelector('#songKeys [data-midi="'+m+'"]');
+      key?.classList.add('nextKey');
+      if(key && !chord) key.closest('.modal-piano-wrap').scrollLeft=key.offsetLeft-key.closest('.modal-piano-wrap').clientWidth/2;
+    }
+  });
+  const active=target.querySelector('.current');
+  if(active) target.scrollLeft=active.offsetLeft-target.clientWidth/3;
 }
 function songInput(m){
   const s=song; if(!s) return;
@@ -1022,13 +1129,18 @@ function songInput(m){
     s.seq.push(m); mark(m,'ok');
     if(e.length>6) toast(`${s.seq.length}/${e.length}`,'ok',600);
     if(s.seq.length===e.length){ s.seq=[]; prog.stepsDone[i]=true; task(c.xp||16); toast('Фраза сыграна верно.','ok'); save(); drawSong(); }
-  } else { mark(m,'bad'); toast(`Нужна ${full(e[s.seq.length])}. Фраза начата заново.`,'err'); s.seq=[]; }
+  } else { mark(m,'bad'); toast(`Нужна ${full(e[s.seq.length])}. Попробуй ещё раз.`,'err'); }
 }
 function finishSong(){
   const s=song, V=variants(s), v=V[songVariant]||V.part;
   const prog=S.songChecks[s.id][songVariant];
   if(!v.steps.every((_,i)=>prog.stepsDone[i])) return toast('Сначала пройди все шаги.','err');
+  if(prog.finished) return;
+  prog.finished=true;
   if(songVariant==='full') S.fullVersionsDone++;
+  if(songVariant==='part' && V.full){
+    save(); songVariant='full'; drawSong(); return;
+  }
   if(!S.completedSongs[s.id]){ S.completedSongs[s.id]=true; addXP(songVariant==='full'?120:60,'Песня: '+s.title); }
   save(); ach(); close('songModal'); song=null; renderSongs();
 }
@@ -1097,6 +1209,7 @@ function open(id){
 function close(id){
   const m=document.getElementById(id); if(!m) return;
   m.classList.remove('on'); document.body.style.overflow='';
+  if((id==='lessonModal'&&lesson || id==='songModal'&&song) && mic?.on) stopMic();
   if(id==='lessonModal') lesson=null;
   if(id==='songModal') song=null;
 }
